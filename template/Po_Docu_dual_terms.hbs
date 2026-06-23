@@ -1,0 +1,3231 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+  <title>Purchase Order</title>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="stylesheet" href="https://maxcdn.bootstrapcdn.com/bootstrap/3.4.1/css/bootstrap.min.css">
+  <script src="https://ajax.googleapis.com/ajax/libs/jquery/3.4.1/jquery.min.js"></script>
+  <script src="https://maxcdn.bootstrapcdn.com/bootstrap/3.4.1/js/bootstrap.min.js"></script>
+
+  <style>
+    html {
+      -webkit-print-color-adjust: exact;
+    }
+
+    .text-center {
+      text-align: center;
+    }
+
+    .container {
+      page-break-after: always !important;
+      width: 595pt !important;
+      /* to centre page on screen*/
+      margin-left: auto;
+      margin-right: auto;
+    }
+
+    body {
+      font-size: 8pt;
+    }
+
+    body ul {
+      list-style: none;
+      padding: 0pt;
+      margin-bottom: 0pt;
+
+    }
+
+    body ol {
+      padding: 0pt;
+      margin-bottom: 0pt;
+      margin-left: 9pt;
+      line-height: 11pt;
+    }
+
+    body ol span {
+      color: #0045AC;
+      cursor: poi;
+    }
+
+    .flex {
+      display: flex;
+      justify-content: space-around;
+    }
+
+    .flex2 {
+      display: flex;
+      /* justify-content: space-between; */
+    }
+
+    .flex3 {
+      display: flex;
+      justify-content: space-between;
+    }
+
+    .footer1 {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      width: 100%;
+      background-color: #f8f8f8;
+      padding: 10px;
+      text-align: center;
+    }
+
+    .logo {
+      text-align: right;
+    }
+
+    .logo svg {
+      width: 55pt;
+    }
+
+    .vl {
+      border-left: 1pt solid #CBD0D2;
+      height: auto;
+    }
+
+    .main-heading {
+      margin-bottom: 30pt;
+    }
+
+    .main-heading h1 {
+      color: #0E3346;
+      text-align: center;
+      font-size: 18pt;
+      font-weight: 600;
+      margin: 0pt;
+    }
+
+    .main-heading2 h1 {
+      color: #0E3346;
+      font-size: 10pt;
+      font-weight: 600;
+      margin-bottom: 0pt;
+    }
+
+    .main-heading2 {
+      margin-bottom: 13pt;
+    }
+
+    .sub-heading {
+      color: var(--black-1, #1E2122);
+      font-style: normal;
+      font-weight: 600;
+      line-height: normal;
+    }
+
+    .sub-heading2 h1 {
+      color: var(--primary, #0E3346);
+      font-style: normal;
+      font-weight: 600;
+      line-height: normal;
+      font-size: 10pt;
+
+    }
+
+    .address {
+      padding: 0pt;
+    }
+
+    .contact {
+      border-radius: 6pt;
+    }
+
+    .contact svg {
+      margin-bottom: -3pt;
+    }
+
+    .main-content {
+      padding: 33pt;
+    }
+
+    .sub-content p {
+      margin-bottom: 10px;
+    }
+
+    .top-address-details {
+      margin-bottom: 50px;
+    }
+
+    /* ************** TABLE ************ */
+    table {
+      margin-bottom: 35pt;
+    }
+
+    table,
+    th,
+    td {
+      /* border: 1pt solid black; */
+      border-collapse: collapse;
+    }
+
+    table tr th {
+      background: rgba(14, 51, 70, 0.70) !important;
+      color: #fff;
+    }
+
+    thead tr th {
+      padding: 14pt 5pt !important;
+    }
+
+    tbody tr td {
+      padding: 8pt 5pt !important;
+    }
+
+    .table-2 thead tr th {
+      padding: 14pt 7pt !important;
+    }
+
+    .table-2 tbody tr td {
+      padding: 14pt 5pt !important;
+    }
+
+    /* ************** TABLE ************ */
+
+    .bottom-address {
+      background: #F7F9FA;
+      padding: 20pt;
+    }
+
+    .bottom-content {
+      padding: 16pt;
+    }
+
+    .sub-text h1 {
+      color: var(--black-1, #1E2122);
+      font-size: 8pt;
+      font-style: normal;
+      font-weight: 600;
+      line-height: normal;
+      margin: 0pt;
+      margin-top: 6pt;
+    }
+
+
+
+    .Date-time p {
+      margin-bottom: 4pt;
+    }
+
+    .text-right {
+      text-align: right;
+      white-space: nowrap;
+    }
+
+    .text-right1 {
+      text-align: right;
+      white-space: nowrap;
+      font-weight: bold !important;
+    }
+
+
+    .sign {
+      margin-bottom: 60pt;
+    }
+
+    .footer {
+      position: absolute;
+      bottom: 0pt !important;
+      width: 100%;
+    }
+
+    .container {
+      position: relative;
+    }
+
+    .customer {
+      margin-bottom: 10px;
+    }
+
+    .company-name {
+      margin-bottom: 10px !important;
+    }
+
+    .terms-conditions {
+      margin-bottom: 60px;
+    }
+
+    .signature {
+      margin-bottom: 42px;
+    }
+
+    .signature_doc {
+      display: none;
+    }
+
+    /* *********************************************** CAF *************************************/
+    .page-1 {
+      width: 700px !important;
+      /* to centre page on screen*/
+      margin-left: auto;
+      margin-right: auto;
+    }
+
+    .page-2 {
+      width: 700px !important;
+      /* to centre page on screen*/
+      margin-left: auto;
+      margin-right: auto;
+    }
+
+    input {
+      height: 10px;
+      width: 10px;
+    }
+
+    .top-logo {
+      text-align: end;
+      margin-bottom: 12px;
+      margin-top: 16px;
+    }
+
+    body {
+      font-size: 7px;
+    }
+
+    .top-heading {
+      background-color: #566e7b;
+      color: #fff;
+      padding: 5px;
+      margin-bottom: 10px;
+      text-align: left;
+    }
+
+    .top-heading h1 {
+      font-size: 8.5px;
+      margin: 0px;
+    }
+
+    .po-content {
+      margin-left: 11px;
+      line-height: 2;
+
+    }
+
+    .po-signature {
+      margin-bottom: 10px;
+    }
+
+    .top-card {
+      border-radius: 6px;
+      background: #F7F9FA;
+      padding: 12px 20px;
+    }
+
+    .po-details p {
+      margin-bottom: 2px;
+    }
+
+    .po-details {
+      text-align: end;
+      padding: 0px;
+    }
+
+    .top-content {
+      padding: 0px;
+      list-style: none;
+    }
+
+    .top-content p {
+      margin-top: 10px;
+    }
+
+    .top-content ul {
+      padding: 0px;
+      list-style: none;
+      margin-bottom: 0px;
+
+    }
+
+    .flex {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+    }
+
+    .flex2 {
+      display: flex;
+      align-items: center;
+    }
+
+    .flex3 {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+    }
+
+    /* **************** PO *************** */
+    .po-table tbody tr td:nth-child(4) {
+      text-align: right;
+    }
+
+    .po-table tbody {
+      background: #F7F9FA;
+    }
+
+    .po-table tbody tr td:nth-child(5) {
+      text-align: right;
+    }
+
+    .po-table tbody tr td:nth-child(6) {
+      text-align: right;
+    }
+
+    .po-table thead tr th:nth-child(4) {
+      text-align: right;
+    }
+
+    .po-table thead tr th:nth-child(5) {
+      text-align: right;
+    }
+
+    .po-table thead tr th:nth-child(6) {
+      text-align: right;
+    }
+
+    .po table thead tr {
+      background: rgba(14, 51, 70, 0.70) !important;
+      color: #fff;
+    }
+
+    body ul {
+      list-style: none;
+      padding: 0px;
+      margin-bottom: 0px;
+
+    }
+
+
+    .main-heading h1 {
+      color: #0E3346;
+      text-align: center;
+      font-size: 16px;
+      font-weight: 600;
+      margin: 0px;
+    }
+
+    .main-heading2 h1 {
+      color: #0E3346;
+      font-size: 10px;
+      font-weight: 600;
+      margin-bottom: 0px;
+    }
+
+    .main-heading2 p {
+      margin-bottom: 5px;
+    }
+
+    .sub-heading {
+      color: var(--black-1, #1E2122);
+      font-style: normal;
+      font-weight: 600;
+      line-height: normal;
+      margin-bottom: 2px;
+
+    }
+
+    .sub-heading span {
+      font-weight: 400;
+    }
+
+    .sub-heading2 h1 {
+      color: var(--primary, #0E3346);
+      font-style: normal;
+      font-weight: 600;
+      line-height: normal;
+      font-size: 10px;
+
+    }
+
+    .address {
+      padding: 0px;
+    }
+
+    .contact svg {
+      margin-bottom: -3px;
+    }
+
+    /* ************** TABLE ************ */
+    .po table thead tr th {
+      padding: 14px 20px !important;
+
+    }
+
+    .po table tbody tr td {
+      padding: 10px 20px !important;
+
+    }
+
+    .po table thead tr {
+      border-top: 1px solid #ddd;
+    }
+
+    /* ************** TABLE ************ */
+    /* ************** TABLE ************ */
+
+    .charge-description table tr th {
+      background: rgba(14, 51, 70, 0.70) !important;
+      color: #fff;
+      border: none !important;
+    }
+
+    .charge-description thead tr th {
+      padding: 8px 20px !important;
+    }
+
+    .charge-description thead tr th:first-child {
+      border-top-left-radius: 5px;
+      border-bottom-left-radius: 5px;
+    }
+
+    .charge-description thead tr th:last-child {
+      border-top-right-radius: 5px;
+      border-bottom-right-radius: 5px;
+    }
+
+    .charge-description tbody tr td {
+      padding: 9px 20px !important;
+      border: none;
+    }
+
+    .charge-description tbody tr td:nth-child(2) {
+      text-align: right;
+    }
+
+    .charge-description tbody tr td:nth-child(3) {
+      text-align: right;
+    }
+
+    .charge-description thead tr th:nth-child(2) {
+      text-align: right;
+    }
+
+    .charge-description thead tr th:nth-child(3) {
+      text-align: right;
+    }
+
+    .charge-description tbody tr:last-child {
+      border-top: 1.5px solid #dddddd;
+    }
+
+    .charge-description tbody tr:last-child td {
+      font-size: 10px;
+      font-weight: 500;
+    }
+
+    .charge-description .table-2 thead tr th {
+      padding: 14px 7px !important;
+    }
+
+    .charge-description .table-2 tbody tr td {
+      padding: 14px 5px !important;
+    }
+
+    .charge-description {
+      border-radius: 6px;
+      background: #F7F9FA;
+      padding: 20px;
+      margin-bottom: 20px;
+    }
+
+    .charge-description .heading {
+      font-size: 8px;
+      font-weight: 500;
+      margin-bottom: 7px;
+    }
+
+    /* ************** TABLE ************ */
+    .type-order table tbody tr td {
+      border: none !important;
+    }
+
+    .type-order tbody tr td input {
+      margin: 0px !important;
+    }
+
+    /* ************** TABLE ************ */
+
+    table,
+    th,
+    td {
+
+      border-top: 0px !important;
+      border-collapse: collapse;
+    }
+
+    /* table tr{
+        border-bottom: 1px solid black;
+      } */
+    thead tr th {
+      padding: 14px 20px !important;
+    }
+
+    tbody tr td svg {
+      width: 10px;
+
+    }
+
+    tbody tr td label {
+      margin-bottom: 0px;
+      font-weight: normal;
+      margin-left: 3px;
+    }
+
+    tbody tr td {
+      padding: 4px 3px 4px 3px !important;
+      vertical-align: middle !important;
+
+    }
+
+    .border-bottom {
+      border-bottom: 1px solid #000000 !important;
+    }
+
+    .table-2 thead tr th {
+      padding: 14px 2px !important;
+      text-align: center;
+    }
+
+    .table-2 tbody tr td {
+      padding: 14px 5px !important;
+      text-align: center;
+    }
+
+    td p {
+      margin-bottom: 0px;
+    }
+
+    input[type="checkbox"] {
+      vertical-align: top;
+    }
+
+    /* ************** TABLE ************ */
+    /* ************** TABLE 2 ************ */
+    .contact table thead {
+      border-top: 1px solid #000000;
+    }
+
+    .contact table thead tr th {
+      border-bottom-width: 1px;
+    }
+
+    .contact table tbody td {
+      border-left: 1px solid #000000;
+      border-right: 1px solid #000000;
+    }
+
+    .contact table tbody td {
+      border-bottom: none;
+      padding: 4px 10px !important;
+    }
+
+    .contact table tbody tr:last-child {
+      border-bottom: 1px solid #000000 !important;
+    }
+
+    .contact table tbody th {
+      border: 1px solid #000000 !important;
+    }
+
+    .contact table thead tr th {
+      border: 1px solid #000000 !important;
+    }
+
+    .contact thead tr th {
+      padding: 7px !important;
+    }
+
+    /* ************** TABLE 2 ************ */
+    .billing ul {
+      list-style: none;
+      margin-bottom: 0px;
+    }
+
+    .billing .right {
+      margin-left: 5px;
+    }
+
+    .site-network table tbody {
+      border: 1px solid #000000 !important;
+    }
+
+    .site-network table tbody tr td {
+      border: 1px solid #000000 !important;
+      padding: 4px 10px !important;
+      width: 50%;
+
+    }
+
+    .specify-currency {
+      margin-bottom: 16px;
+    }
+
+    .special-comment {
+      display: flex;
+      align-items: flex-end;
+    }
+
+    .special-comment hr {
+      margin: 0px;
+      border-width: 1px;
+      border: 0.5px solid #000000;
+    }
+
+    /* ********************** TERMS AND CONDITION   ***************** */
+    .content ol {
+      list-style-type: none;
+      counter-reset: item;
+      margin: 0;
+      padding: 0;
+    }
+
+    .content li {
+      display: table;
+      counter-increment: item;
+      margin-bottom: 0.6em;
+    }
+
+    .content li:before {
+      content: counters(item, ".") ". ";
+      display: table-cell;
+      padding-right: 0.6em;
+    }
+
+    .content li li {
+      margin: 0;
+    }
+
+    .content li li:before {
+      content: counters(item, ".") " ";
+    }
+
+    .signature {
+      margin-top: 35px;
+    }
+
+    .signature p {
+      margin-bottom: 6px;
+    }
+
+    .terms-conditions .heading {
+      font-weight: 600;
+      margin-bottom: 6px;
+    }
+
+    .special-notes {
+      margin-bottom: 40px;
+    }
+
+    .padding td {
+      padding: 4px 0px !important;
+    }
+
+    .no-wrap {
+      white-space: nowrap;
+      word-break: keep-all;
+    }
+
+    .terms-conditions p {
+      margin-bottom: 4px !important;
+    }
+
+    .terms-conditions .content {
+      line-height: 1.7;
+    }
+
+    /* new changes  */
+    .main-heading {
+      margin-bottom: 20px;
+      margin-top: 30px;
+    }
+
+    .flex-po {
+      display: flex;
+      justify-content: space-between;
+    }
+
+    .content ul {
+      list-style-type: disc;
+      /* Ensures bullets are used for list items */
+      padding-left: 20px;
+      /* Adds left padding for proper indentation */
+    }
+
+    .content li {
+      list-style-type: disc;
+      /* Ensures bullets are used for each list item */
+      margin-bottom: 0.6em;
+      /* Adds spacing between list items */
+    }
+
+    /* *********************************************** CAF *************************************/
+
+    .address-detail table tbody tr {
+      border-bottom: 0.5px solid grey;
+    }
+  </style>
+</head>
+
+<body style="display:block; clear:both; page-break-after:always;">
+  <!-- ***************** PAGE 1 ************************************************** -->
+  <div class="container page-1">
+
+    <div class="main-content">
+      <div class="top-header">
+        {{!-- <div class="logo">
+          <svg width="55" height="29" viewBox="0 0 55 29" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <g clip-path="url(#clip0_205_25)">
+              <path
+                d="M41.3269 25.2736C39.9736 28.7547 37.6642 28.9598 35.5633 28.9961C35.1009 29.0069 34.6277 28.9879 34.1314 28.9879V25.6756C34.8385 25.71 35.5472 25.6617 36.2431 25.5318C38.2129 25.0746 38.7154 23.9243 38.3095 22.1622C38.254 21.9249 38.1857 21.6743 38.1076 21.4037C37.9056 20.7336 37.6272 19.9618 37.2773 19.0984L33.7918 10.481C33.736 10.2347 33.5872 10.0192 33.3762 9.87908C33.1653 9.73894 32.9083 9.68488 32.6584 9.72808H28.709V22.6936H24.9502V9.72962H21.7031V6.64078H24.9636C24.9549 4.87641 25.5759 3.16631 26.7161 1.81546C27.243 1.2227 27.8946 0.752784 28.6246 0.439134C29.3547 0.125484 30.1451 -0.0242038 30.9398 0.000718683C32.0502 0.0383417 33.1494 0.235067 34.2034 0.58483L33.0946 3.43327C32.4843 3.20664 31.8438 3.07066 31.1936 3.02971C30.8403 3.03128 30.4923 3.1149 30.1772 3.27393C29.8621 3.43297 29.5886 3.66301 29.3785 3.94578C28.8718 4.5835 28.6077 5.37897 28.633 6.1917C28.633 6.34003 28.6381 6.49245 28.6499 6.64078H34.7295C35.1226 6.59691 35.5192 6.68566 35.8557 6.89284C36.1922 7.10002 36.4491 7.41363 36.5852 7.78343L40.5321 17.7323L43.3918 9.7153H40.8229V6.64078H48.3919C46.0347 12.8507 42.6802 21.7955 41.3269 25.2736Z"
+                fill="#B9D300" />
+              <path d="M15.4663 22.6955V9.71617H12.8594V6.64062H19.2749V22.695L15.4663 22.6955Z" fill="#B9D300" />
+              <path
+                d="M0.0609346 21.6619L1.40241 18.68C2.47718 19.5528 3.82408 20.0251 5.21105 20.0155C6.67583 20.0155 7.41156 19.4922 7.41156 18.4544C7.41923 18.1712 7.36371 17.8899 7.24902 17.6307C7.13432 17.3715 6.9633 17.1408 6.74828 16.9553C5.96 16.3758 5.09298 15.9108 4.17322 15.5743C1.39059 14.4289 -0.000718851 12.8206 -0.000718851 10.7495C-0.0266491 10.119 0.105961 9.49199 0.385079 8.92544C0.664198 8.35889 1.08099 7.87069 1.59765 7.50512C2.79625 6.68938 4.228 6.28204 5.67859 6.34405C7.3213 6.3368 8.94195 6.72068 10.4054 7.46369L9.32128 10.374C8.34062 9.62472 7.1211 9.25327 5.88718 9.32804C4.57088 9.32804 3.91307 9.84549 3.91376 10.8804C3.92478 11.1038 3.98946 11.3213 4.10237 11.5147C4.21528 11.7081 4.37312 11.8717 4.56266 11.9918C5.43011 12.54 6.35944 12.9845 7.33142 13.3161C8.51073 13.7121 9.56489 14.4095 10.3884 15.3385C11.0216 16.1558 11.3519 17.1658 11.3235 18.1976C11.3512 18.8736 11.2143 19.5462 10.9245 20.158C10.6346 20.7699 10.2004 21.3029 9.65883 21.7115C8.54856 22.5667 7.04473 22.9959 5.1309 22.9959C4.26327 23.0194 3.39625 22.9303 2.55173 22.7309C1.68578 22.4634 0.850826 22.1051 0.0609346 21.6619Z"
+                fill="#B9D300" />
+              <path fill-rule="evenodd" clip-rule="evenodd" d="M50.624 4.41488H54.9994V0.0585938H50.624V4.41488Z"
+                fill="#B9D300" />
+            </g>
+            <defs>
+              <clipPath id="clip0_205_25">
+                <rect width="55" height="29" fill="white" />
+              </clipPath>
+            </defs>
+          </svg>
+        </div> --}}
+      </div>
+      <div class="main-heading">
+        <h1>Purchase Order</h1>
+
+      </div>
+      <div class="top-address-details">
+        <div class="flex3">
+          <div class="address">
+            <p class="sub-heading">To</p>
+            <ul>
+              <li>SIFY TECHNOLOGIES LIMITED,</li>
+              <li>2nd floor Tidel Park, </li>
+              <li>NO.4 Rajiv Gandhi Salai, </li>
+              <li>Tharamani,Chennai-600113</li>
+            </ul>
+          </div>
+          <div>
+            <ul>
+              <li>
+                <span class="sub-heading">PO Date: </span>{{poDate}}
+              </li>
+              <li>
+                <span class="sub-heading">PO Number: </span>{{poDetails.poRefNo}}
+              </li>
+            </ul>
+          </div>
+        </div>
+      </div>
+
+      <div class="table sify-service">
+        <table class="table table-bordered" style="width:100%">
+          <col width="20%">
+          <col width="40%">
+          <col width="20%">
+          <col width="20%">
+          <thead>
+            <tr>
+              <th scope="col" class="text-center">
+                <span>Entity</span>
+              </th>
+              <th scope="col">
+                <span>Account Name</span>
+              </th>
+              <th scope="col">
+                <span>Customer Code</span>
+              </th>
+              <th scope="col">
+                <span>Virtual Account</span>
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+
+            <!--************************************ S.no 1 ************************************************************************************************  -->
+            <tr>
+              <td>
+                Sify Technologies Limited
+              </td>
+              <td>
+                Beneficiary-Sify Technologies Ltd., Bank Name-HDFC Bank Ltd., Bank Branch-R. K. Salai, Chennai, Account
+                Type-Cash Credit, IFSC Code-HDFC0000004
+              </td>
+              <td>
+                {{ebsaccountNo}}
+              </td>
+              <td>
+                SIFYTECH{{ebsaccountNo}}
+              </td>
+            </tr>
+
+
+            <tr>
+              <td>
+                Sify Digital Services Limited
+              </td>
+              <td>
+                Beneficiary-Sify Digital Services Ltd., Bank Name-HDFC Bank Ltd., Bank Branch-R. K. Salai, Chennai
+                Account Type-Current, IFSC Code-HDFC0001097
+              </td>
+              <td>
+                {{ebsaccountNo}}
+              </td>
+              <td>
+                SIFYDIGI{{ebsaccountNo}}
+              </td>
+
+          </tbody>
+        </table>
+      </div>
+
+      <div class="sub-content">
+        <p>We are pleased to place the order for P2P for the below link details.</p>
+      </div>
+      <!-- ******** TABLE ********* -->
+      <div class="table sify-service">
+        <table class="table table-bordered" style="width:100%">
+          {{!-- <colgroup>
+            <col width="5%">
+            <col width="20%">
+            <col width="15%">
+            <col width="34%">
+            <col width="13%">
+            <col width="13%">
+          </colgroup> --}}
+          <thead>
+            <tr>
+              <th scope="col">
+                <span>S.No</span>
+              </th>
+              <th scope="col">
+                <span>Company</span>
+              </th>
+              <th scope="col">
+                <span>Items</span>
+              </th>
+              <th scope="col">
+                <span>Description</span>
+              </th>
+              <th scope="col" class="text-right">
+                <span>OTC</span>
+              </th>
+              <th scope="col" class="text-right">
+                <span>ARC</span>
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+
+            <!--************************************ S.no 1 ************************************************************************************************  -->
+            {{#each bandwidthDetails}}
+            <tr>
+              <td rowspan="2" class="text-center">
+                {{incSerial}}
+              </td>
+              <td rowspan="2">
+                SIFY TECHNOLOGIES
+                LIMITED
+              </td>
+              <td>
+                Link {{link}} - Point A
+              </td>
+              <td>
+                Bandwidth Charges - {{../pointALocation.city}} - {{#if serviceProvider}} {{linkSpeed}} {{else}}
+                {{reqBandwidth}} {{/if}}
+                mbps;Distance - {{dynamicDistance link}}-Kms;
+                Service Provider -{{#if (eq link 1)}}{{toUpperCase ../serviceProvider}}{{else}}
+                {{toUpperCase ../serviceProvider1}}
+                {{/if}}; SAC ID - {{sacId}}; Scenario ID - {{scenario}};
+              </td>
+              <td class="text-right">
+                ₹ {{dynamicProperty ../bandwidthPriceValue (concat "otcPointALink" link)}}
+              </td>
+              <td class="text-right">
+                ₹ {{dynamicProperty ../bandwidthPriceValue (concat "arcPointALink" link)}}
+              </td>
+            </tr>
+
+            <tr>
+              <td>
+                Link {{link}} - Point B
+              </td>
+              <td>
+                Bandwidth Charges - {{dynamicCity link}} - {{#if serviceProvider}} {{linkSpeed}}
+                {{else}}{{reqBandwidth}} {{/if}}
+                mbps;Distance - {{dynamicDistance link}}-Kms;
+                Service Provider - {{#if (eq link 1)}}
+                {{toUpperCase ../serviceProvider}}{{else}}{{toUpperCase ../serviceProvider1}}{{/if}};
+                SAC ID - {{sacId}}; Scenario ID - {{scenario}};
+              </td>
+              <td class="text-right">
+                ₹ {{dynamicProperty ../bandwidthPriceValue (concat "otcPointBLink" link)}}
+              </td>
+              <td class="text-right">
+                ₹ {{dynamicProperty ../bandwidthPriceValue (concat "arcPointBLink" link)}}
+              </td>
+            </tr>
+            {{/each}}
+
+            <!--************************************ S.no 2 ************************************************************************************************  -->
+            {{#each vas_link}}
+            {{#each getVas}}
+            <tr>
+              {{#if @first}}
+              <td rowspan="{{../getVas.length}}" class="text-center">
+                {{incSerial}}
+              </td>
+              <td rowspan="{{../getVas.length}}">
+                SIFY DIGITAL SERVICES LIMITED
+              </td>
+              <td rowspan="{{../getVas.length}}">
+                Link {{#if ../../routerPosition}}{{../../routerPosition}}{{else}}{{linkSerialNumber}}{{/if}} - Value
+                Added Services
+              </td>
+              {{/if}}
+              <td>
+                {{desc}}
+              </td>
+              <td class="text-right">
+                ₹ {{#if otc}}{{otc}}.00{{else}}{{otc}}{{/if}}
+              </td>
+              <td class="text-right">
+                ₹ {{#if arc}}{{arc}}.00{{else}}{{arc}}{{/if}}
+              </td>
+            </tr>
+            {{/each}}
+            {{/each}}
+            <tr>
+              <td class="text-right1" colspan="4">Grand Total</td>
+              <td class="text-right1">₹ {{totalOtc}}.00</td>
+              <td class="text-right1">₹ {{totalArc}}.00</td>
+            </tr>
+          </tbody>
+
+        </table>
+
+      </div>
+      <table class="table table-bordered">
+        <thead>
+          <tr>
+            <th scope="col">Link Type</th>
+            <th scope="col">Shipping Address</th>
+            <th scope="col">Billing Address</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td scope="row" width="10%">
+              LINK 1 POINT A</td>
+            <td scope="row" width="30%">
+              {{concatenatedShipping}} </td>
+            <td scope="row" width="30%">
+              {{concatenatedBilling}} </td>
+
+          </tr>
+          <tr>
+            <td scope="row" width="10%">
+              LINK 1 POINT B</td>
+            <td scope="row" width="30%">
+              {{concatenatedShippingB}} </td>
+            <td scope="row" width="30%">
+              {{concatenatedBilling}} </td>
+
+          </tr>
+          <tr>
+            <td scope="row" width="10%">
+              LINK 2 POINT A</td>
+            <td scope="row" width="30%">
+              {{concatenatedShipping}} </td>
+            <td scope="row" width="30%">
+              {{concatenatedBilling}} </td>
+
+          </tr>
+          <tr>
+            <td scope="row" width="10%">
+              LINK 2 POINT B</td>
+            <td scope="row" width="30%">
+              {{concatenatedShippingB1}} </td>
+            <td scope="row" width="30%">
+              {{concatenatedBilling}} </td>
+
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="bottom-content footer">
+      <div class="flex2">
+        <div>
+
+        </div>
+        <div>
+          <!-- <span>1</span> -->
+          <div>
+
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+  <!-- ***************** PAGE 2 ************************************************** -->
+  <div class="container page-1">
+
+
+    <div class="main-content summary-net">
+      <!-- ******** TERMS AND CONDITION ********* -->
+      <div class="main-heading2">
+        <h1>Sify Technologies Limited - Terms and conditions {{serviceProvider}}</h1>
+      </div>
+      <div class="terms-conditions">
+
+        <div class="content">
+          <ul>
+            {{#each termsAndCondition}}
+            <li>{{this}}</li>
+            {{/each}}
+          </ul>
+          <div class="main-heading2">
+            <h1>Sify Technologies Limited - Terms and conditions {{serviceProvider1}}</h1>
+          </div>
+          <div class="terms-conditions">
+
+            <div class="content">
+              <ul>
+                {{#each termsAndCondition1}}
+                <li>{{this}}</li>
+                {{/each}}
+              </ul>
+              <div class="main-heading2">
+                <h1>Sify Digital Services Limited - Terms and conditions</h1>
+              </div>
+              <ul>
+                <li>Taxes:As per applicable GST for Product & Services.</li>
+                <li>Router will be allocated/dispatched only after receiving payment from Member in Virtual account
+                  number
+                  of Sify Digital Services.Please contact Sify Onsite team for virtual account number before releasing
+                  purchase order& payment.</li>
+                <li>Warranty Terms:Router will be covered under 3 years warranty.</li>
+                <li>4th & 5th-2 years AMC will be charged extra as per applicable OEMAMC rates after completion of 3
+                  years
+                  warranty,Incase link is operational in the system, the AMC for 2 years will be autorenewed.</li>
+                <li>Last-mile Managed Service charges stated above are one-year recurring charges and shall be charged
+                  yearly inadvance.Incase of Member link shifting including router
+                  re-installation,member will be billed when actual event takes place as one-time charges.</li>
+                <li>Scope:One-time Installation,configuration,and management of Cisco Router</li>
+                <li>Router delivery: 8 weeks from the date of payment & purchase order to Sify Digital</li>
+                <li>Member Disconnection: There will be no refund to the member's account if the member decides to
+                  disconnect or surrender the link after delivery/commissioning of router.</li>
+              </ul>
+            </div>
+          </div>
+
+          <div class="main-heading2 ">
+            <h1 class="company-name">{{customerName}}</h1>
+            <div class="sub-heading signature">
+              <p>Signature: <span style="color: white;">/sn1/</span></p>
+            </div>
+          </div>
+          {{!-- <div class="Date-time">
+            <div class="customer sub-heading">
+              {{customerName}}
+            </div>
+            <div>
+              <p> <span class="sub-heading">Date: </span> {{now "date"}}</p>
+            </div>
+            <div>
+              <p> <span class="sub-heading">Time: </span> {{now "time"}}</p>
+            </div>
+          </div> --}}
+          <!-- ******** TERMS AND CONDITION ********* -->
+        </div>
+        <div class="bottom-content footer">
+          <div class="flex2">
+            <div>
+
+            </div>
+            <div>
+              <!-- <span>2</span> -->
+              <div>
+
+              </div>
+            </div>
+          </div>
+
+        </div>
+      </div>
+    </div>
+  </div>
+  <!-- ***************************************************** CAF ************************************************** -->
+  <!-- ************************ CAF - MPLS/Internet/VAS PAGE 2 ******************* -->
+  <div class="container page-1">
+    <div class="main-heading">
+      <h1>Customer Acquisition Form</h1>
+    </div>
+    <div class="top-heading">
+      <h1>CAF - NSE NEW FLOW PtoP</h1>
+    </div>
+    <div class="top-content">
+      <div class="flex">
+        <div>
+          <ul>
+            <li>
+              Customer Name - {{customerName}}
+            </li>
+            {{!-- <li>
+              {{customerName}}
+            </li> --}}
+          </ul>
+        </div>
+        <div>
+          <ul>
+            <li>
+            </li>
+            <li>
+              {{id_number}}
+            </li>
+          </ul>
+        </div>
+      </div>
+      <p>I hereby order for Sify Technologies Limited MPLS/Internet/VAS Service Subject to terms and conditions as
+        described in service form.We furnish the necessary details as follows</p>
+    </div>
+    <div class="type-order">
+      <div class="table">
+        <table style="width:100%">
+          <!-- <colgroup>
+                <col width="4%">
+                <col width="12%">
+                <col width="12%">
+                <col width="12%">
+                <col width="12%">
+                <col width="12%">
+                <col width="12%">
+                <col width="12%">
+              </colgroup> -->
+          <tbody>
+            <tr class="border-bottom">
+              <td>1.1</td>
+              <td>Type of order</td>
+              <td>
+                <input type="checkbox" name="" value="" checked>
+                <label class="label-input" for="lable">New</label>
+              </td>
+              <td>
+                <div class="datas">
+                  <input type="checkbox" name="" value="">
+                  <label class="label-input" for="lable">Shifting</label>
+                </div>
+              </td>
+              <td>
+                <input type="checkbox" name="" value="">
+                <label class="label-input" for="lable">Upgrade</label>
+              </td>
+              <td>
+                <input type="checkbox" name="" value="">
+                <label class="label-input" for="lable">Downgrade</label>
+              </td>
+            </tr>
+            <!-- ********************************* SERVICE 1 PALN ************************************** -->
+            <tr>
+              <td>1.2</td>
+              <td>Service 1</td>
+              <td>
+                <div class="flex2">
+                  <div>
+                    <div check-box>
+                      <input type="checkbox" name="" value="" checked>
+                    </div>
+                  </div>
+                  <div>
+                    <label for="lable">Site Connect</label>
+                  </div>
+                </div>
+              </td>
+            </tr>
+            <!-- ********************************* PLAN ************************************** -->
+            <tr>
+              <td></td>
+              <td>Plan</td>
+              <td>
+                <div>
+                  <input type="checkbox" name="" value="">
+                  <label class="label-input" for="lable">Bronze</label>
+                </div>
+              </td>
+              <td>
+                <input type="checkbox" name="" value="">
+                <label class="label-input" for="lable">Gold</label>
+              </td>
+              <td>
+                <input type="checkbox" name="" value="">
+                <label class="label-input" for="lable">Diamond
+                </label>
+              </td>
+              <td>
+                <input type="checkbox" name="" value="">
+                <label class="label-input" for="lable">Silver</label>
+              </td>
+              <td>
+                <input type="checkbox" name="" value="">
+                <label class="label-input" for="lable">Platinum</label>
+              </td>
+              <td>
+                <input type="checkbox" name="" value="">
+                <label class="label-input" for="lable">Starter</label>
+              </td>
+              <td>
+                <div class="flex2">
+                  <div>
+                    <div check-box>
+                      <input type="checkbox" name="" value="">
+                    </div>
+                  </div>
+                  <div>
+                    <label for="lable">Secure Site Connect</label>
+                  </div>
+                </div>
+              </td>
+            </tr>
+            <tr>
+              <td></td>
+              <td></td>
+              <td colspan="2">
+                <input type="checkbox" name="" value="">
+                <label class="label-input" for="lable">Secure Roam Connec</label>
+              </td>
+              <td colspan="2">
+                <input type="checkbox" name="" value="">
+                <label class="label-input" for="lable">Layer2 NNI</label>
+              </td>
+              <td>
+                <input type="checkbox" name="" value="">
+                <label class="label-input" for="lable">Layer2 Non NNI</label>
+              </td>
+              <td>
+                <input type="checkbox" name="" value="">
+                <label class="label-input" for="lable">Premium Base</label>
+              </td>
+
+            </tr>
+            <tr>
+              <td></td>
+              <td></td>
+              <td colspan="2">
+                <input type="checkbox" name="" value="">
+                <label class="label-input" for="lable">Premium Plus Clean Connect</label>
+              </td>
+              <td colspan="2">
+                <input type="checkbox" name="" value="">
+                <label class="label-input" for="lable">Premium Plus</label>
+              </td>
+              <td>
+                <input type="checkbox" name="" value="">
+                <label class="label-input" for="lable">Value Base</label>
+              </td>
+              <td>
+                <input type="checkbox" name="" value="">
+                <label class="label-input" for="lable">Value Plus</label>
+              </td>
+            </tr>
+            <tr class="border-bottom">
+              <td></td>
+              <td></td>
+              <td colspan="2">
+                <input type="checkbox" name="" value="">
+                <label class="label-input" for="lable">Not Applicable</label>
+              </td>
+              <td colspan="2">
+                <input type="checkbox" name="" value="">
+                <label class="label-input" for="lable">Burstable</label>
+              </td>
+              <td>
+                <input type="checkbox" name="" value="" checked>
+                <label class="label-input" for="lable">Fixed B/W</label>
+              </td>
+            </tr>
+            <!-- ********************************* SERVICE 2 PALN ************************************** -->
+            <tr>
+              <td></td>
+              <td>Service 2</td>
+              <td colspan="2">
+                <div class="flex2">
+                  <div>
+                    <div check-box>
+                      <input type="checkbox" name="" value="">
+                    </div>
+                  </div>
+                  <div>
+                    <label for="lable">Express Connect</label>
+                  </div>
+                </div>
+              </td>
+              <td>
+                <div class="flex2">
+                  <div>
+                    <p>Bandwidth:</p>
+                  </div>
+                  <div>
+                    <p>IGIG</p>
+                  </div>
+                </div>
+              </td>
+            </tr>
+            <!-- ********************************* PLAN ************************************** -->
+            <tr>
+              <td></td>
+              <td>Plan</td>
+              <td>
+                <div class="flex2">
+                  <div>
+                    <div check-box>
+                      <input type="checkbox" name="" value="">
+                    </div>
+                  </div>
+                  <div>
+                    <label for="lable">Bronze</label>
+                  </div>
+                </div>
+              </td>
+              <td>
+                <div class="flex2">
+                  <div>
+                    <div check-box>
+                      <input type="checkbox" name="" value="">
+                    </div>
+                  </div>
+                  <div>
+                    <label for="lable">Gold</label>
+                  </div>
+                </div>
+              </td>
+              <td>
+                <div class="flex2">
+                  <div>
+                    <div check-box>
+                      <input type="checkbox" name="" value="">
+                    </div>
+                  </div>
+                  <div>
+                    <label for="lable">Diamond</label>
+                  </div>
+                </div>
+              </td>
+              <td>
+                <div class="flex2">
+                  <div>
+                    <div check-box>
+                      <input type="checkbox" name="" value="">
+                    </div>
+                  </div>
+                  <div>
+                    <label for="lable">Silver</label>
+                  </div>
+                </div>
+              </td>
+              <td>
+                <div class="flex2">
+                  <div>
+                    <div check-box>
+                      <input type="checkbox" name="" value="">
+                    </div>
+                  </div>
+                  <div>
+                    <label for="lable">Platinum</label>
+                  </div>
+                </div>
+              </td>
+              <td>
+                <div class="flex2">
+                  <div>
+                    <div check-box>
+                      <input type="checkbox" name="" value="">
+                    </div>
+                  </div>
+                  <div>
+                    <label for="lable">Starter</label>
+                  </div>
+                </div>
+              </td>
+              <td>
+                <div class="flex2">
+                  <div>
+                    <div check-box>
+                      <input type="checkbox" name="" value="">
+                    </div>
+                  </div>
+                  <div>
+                    <label for="lable">Secure Site Connect</label>
+                  </div>
+                </div>
+              </td>
+            </tr>
+            <tr>
+              <td></td>
+              <td></td>
+              <td colspan="2">
+                <div class="flex2">
+                  <div>
+                    <div check-box>
+                      <input type="checkbox" name="" value="">
+                    </div>
+                  </div>
+                  <div>
+                    <label for="lable">Secure Roam Connect</label>
+                  </div>
+                </div>
+              </td>
+              <td colspan="2">
+                <div class="flex2">
+                  <div>
+                    <div check-box>
+                      <input type="checkbox" name="" value="">
+                    </div>
+                  </div>
+                  <div>
+                    <label for="lable">Layer2 NNI</label>
+                  </div>
+                </div>
+              </td>
+              <td>
+                <div class="flex2">
+                  <div>
+                    <div check-box>
+                      <input type="checkbox" name="" value="">
+                    </div>
+                  </div>
+                  <div>
+                    <label for="lable">Layer2 Non NNI</label>
+                  </div>
+                </div>
+              </td>
+              <td>
+                <div class="flex2">
+                  <div>
+                    <div check-box>
+                      <input type="checkbox" name="" value="">
+                    </div>
+                  </div>
+                  <div>
+                    <label for="lable">Premium Base</label>
+                  </div>
+                </div>
+              </td>
+
+            </tr>
+            <tr>
+              <td></td>
+              <td></td>
+              <td colspan="2">
+                <div class="flex2">
+                  <div>
+                    <div check-box>
+                      <input type="checkbox" name="" value="">
+                    </div>
+                  </div>
+                  <div>
+                    <label for="lable">Premium Plus Clean Connect</label>
+                  </div>
+                </div>
+              </td>
+              <td colspan="2">
+                <div class="flex2">
+                  <div>
+                    <div check-box>
+                      <input type="checkbox" name="" value="">
+                    </div>
+                  </div>
+                  <div>
+                    <label for="lable">Premium Plus</label>
+                  </div>
+                </div>
+              </td>
+              <td>
+                <div class="flex2">
+                  <div>
+                    <div check-box>
+                      <input type="checkbox" name="" value="">
+                    </div>
+                  </div>
+                  <div>
+                    <label for="lable">Value Base</label>
+                  </div>
+                </div>
+              </td>
+              <td>
+                <div class="flex2">
+                  <div>
+                    <div check-box>
+                      <input type="checkbox" name="" value="">
+                    </div>
+                  </div>
+                  <div>
+                    <label for="lable">Value Plus</label>
+                  </div>
+                </div>
+              </td>
+
+            </tr>
+            <tr class="border-bottom">
+              <td></td>
+              <td></td>
+              <td colspan="2">
+                <div class="flex2">
+                  <div>
+                    <div check-box>
+                      <input type="checkbox" name="" value="">
+                    </div>
+                  </div>
+                  <div>
+                    <label for="lable">Not Applicable</label>
+                  </div>
+                </div>
+              </td>
+              <td colspan="2">
+                <div class="flex2">
+                  <div>
+                    <div check-box>
+                      <input type="checkbox" name="" value="">
+                    </div>
+                  </div>
+                  <div>
+                    <label for="lable">Burstable</label>
+                  </div>
+                </div>
+              </td>
+              <td>
+                <div class="flex2">
+                  <div>
+                    <div check-box>
+                      <input type="checkbox" name="" value="">
+                    </div>
+                  </div>
+                  <div>
+                    <label for="lable">Fixed B/W</label>
+                  </div>
+                </div>
+              </td>
+            </tr>
+            <!-- ********************************* SERVICE 2 PALN ************************************** -->
+            <!-- ********************************* SERVICE 3 PALN ************************************** -->
+            <tr>
+              <td></td>
+              <td>Service 3</td>
+              <td colspan="2">
+                <div class="flex2">
+                  <div>
+                    <div check-box>
+                      <input type="checkbox" name="" value="">
+                    </div>
+                  </div>
+                  <div>
+                    <label for="lable">Global Site Connect</label>
+                  </div>
+                </div>
+              </td>
+
+            </tr>
+            <!-- ********************************* PLAN ************************************** -->
+            <tr>
+              <td></td>
+              <td>Plan</td>
+              <td>
+                <div class="flex2">
+                  <div>
+                    <div check-box>
+                      <input type="checkbox" name="" value="">
+                    </div>
+                  </div>
+                  <div>
+                    <label for="lable">Bronze</label>
+                  </div>
+                </div>
+              </td>
+              <td>
+                <div class="flex2">
+                  <div>
+                    <div check-box>
+                      <input type="checkbox" name="" value="">
+                    </div>
+                  </div>
+                  <div>
+                    <label for="lable">Gold</label>
+                  </div>
+                </div>
+              </td>
+              <td>
+                <div class="flex2">
+                  <div>
+                    <div check-box>
+                      <input type="checkbox" name="" value="">
+                    </div>
+                  </div>
+                  <div>
+                    <label for="lable">Diamond</label>
+                  </div>
+                </div>
+              </td>
+              <td>
+                <div class="flex2">
+                  <div>
+                    <div check-box>
+                      <input type="checkbox" name="" value="">
+                    </div>
+                  </div>
+                  <div>
+                    <label for="lable">Silver</label>
+                  </div>
+                </div>
+              </td>
+              <td>
+                <div class="flex2">
+                  <div>
+                    <div check-box>
+                      <input type="checkbox" name="" value="">
+                    </div>
+                  </div>
+                  <div>
+                    <label for="lable">Platinum</label>
+                  </div>
+                </div>
+              </td>
+              <td>
+                <div class="flex2">
+                  <div>
+                    <div check-box>
+                      <input type="checkbox" name="" value="">
+                    </div>
+                  </div>
+                  <div>
+                    <label for="lable">Starter</label>
+                  </div>
+                </div>
+              </td>
+              <td>
+                <div class="flex2">
+                  <div>
+                    <div check-box>
+                      <input type="checkbox" name="" value="">
+                    </div>
+                  </div>
+                  <div>
+                    <label for="lable">Secure Site Connect</label>
+                  </div>
+                </div>
+              </td>
+            </tr>
+            <tr>
+              <td></td>
+              <td></td>
+              <td colspan="2">
+                <div class="flex2">
+                  <div>
+                    <div check-box>
+                      <input type="checkbox" name="" value="">
+                    </div>
+                  </div>
+                  <div>
+                    <label for="lable">Secure Roam Connect</label>
+                  </div>
+                </div>
+              </td>
+              <td colspan="2">
+                <div class="flex2">
+                  <div>
+                    <div check-box>
+                      <input type="checkbox" name="" value="">
+                    </div>
+                  </div>
+                  <div>
+                    <label for="lable">Layer2 NNI</label>
+                  </div>
+                </div>
+              </td>
+              <td>
+                <div class="flex2">
+                  <div>
+                    <div check-box>
+                      <input type="checkbox" name="" value="">
+                    </div>
+                  </div>
+                  <div>
+                    <label for="lable">Layer2 Non NNI</label>
+                  </div>
+                </div>
+              </td>
+              <td>
+                <div class="flex2">
+                  <div>
+                    <div check-box>
+                      <input type="checkbox" name="" value="">
+                    </div>
+                  </div>
+                  <div>
+                    <label for="lable">Premium Base</label>
+                  </div>
+                </div>
+              </td>
+
+            </tr>
+            <tr>
+              <td></td>
+              <td></td>
+              <td colspan="2">
+                <div class="flex2">
+                  <div>
+                    <div check-box>
+                      <input type="checkbox" name="" value="">
+                    </div>
+                  </div>
+                  <div>
+                    <label for="lable">Premium Plus Clean Connect</label>
+                  </div>
+                </div>
+              </td>
+              <td colspan="2">
+                <div class="flex2">
+                  <div>
+                    <div check-box>
+                      <input type="checkbox" name="" value="">
+                    </div>
+                  </div>
+                  <div>
+                    <label for="lable">Premium Plus</label>
+                  </div>
+                </div>
+              </td>
+              <td>
+                <div class="flex2">
+                  <div>
+                    <div check-box>
+                      <input type="checkbox" name="" value="">
+                    </div>
+                  </div>
+                  <div>
+                    <label for="lable">Value Base</label>
+                  </div>
+                </div>
+              </td>
+              <td>
+                <div class="flex2">
+                  <div>
+                    <div check-box>
+                      <input type="checkbox" name="" value="">
+                    </div>
+                  </div>
+                  <div>
+                    <label for="lable">Value Plus</label>
+                  </div>
+                </div>
+              </td>
+
+            </tr>
+            <tr class="border-bottom">
+              <td></td>
+              <td></td>
+              <td colspan="2">
+                <div class="flex2">
+                  <div>
+                    <div check-box>
+                      <input type="checkbox" name="" value="">
+                    </div>
+                  </div>
+                  <div>
+                    <label for="lable">Not Applicable</label>
+                  </div>
+                </div>
+              </td>
+              <td colspan="2">
+                <div class="flex2">
+                  <div>
+                    <div check-box>
+                      <input type="checkbox" name="" value="">
+                    </div>
+                  </div>
+                  <div>
+                    <label for="lable">Burstable</label>
+                  </div>
+                </div>
+              </td>
+              <td>
+                <div class="flex2">
+                  <div>
+                    <div check-box>
+                      <input type="checkbox" name="" value="">
+                    </div>
+                  </div>
+                  <div>
+                    <label for="lable">Fixed B/W</label>
+                  </div>
+                </div>
+              </td>
+            </tr>
+            <!-- ********************************* SERVICE 3 PALN ************************************** -->
+            <!-- ********************************* VAS ************************************** -->
+            <div class="vas-paln">
+              <tr>
+                <td></td>
+                <td>VAS</td>
+                <td colspan="2">
+                  <div class="flex2">
+                    <div>
+                      <div check-box>
+                        <input type="checkbox" name="" value="">
+                      </div>
+                    </div>
+                    <div>
+                      <label for="lable">Clean Connect</label>
+                    </div>
+                  </div>
+                </td>
+                <td colspan="2">
+                  <div class="flex2">
+                    <div>
+                      <div check-box>
+                        <input type="checkbox" name="" value="">
+                      </div>
+                    </div>
+                    <div>
+                      <label for="lable">Factor Authentication</label>
+                    </div>
+                  </div>
+                </td>
+                <td colspan="2">
+                  <div class="flex2">
+                    <div>
+                      <div check-box>
+                        <input type="checkbox" name="" value="">
+                      </div>
+                    </div>
+                    <div>
+                      <label for="lable">Proactive Monitoring & Management</label>
+                    </div>
+                  </div>
+                </td>
+              </tr>
+
+              <tr>
+                <td></td>
+                <td>Plan</td>
+                <td>
+                  <div class="flex2">
+                    <div>
+                      <div check-box>
+                        <input type="checkbox" name="" value="">
+                      </div>
+                    </div>
+                    <div>
+                      <label for="lable">Value</label>
+                    </div>
+                  </div>
+                </td>
+                <td colspan="2">
+                  <div class="flex2">
+                    <div>
+                      <div check-box>
+                        <input type="checkbox" name="" value="">
+                      </div>
+                    </div>
+                    <div>
+                      <label for="lable">VPN Over Broadband</label>
+                    </div>
+                  </div>
+                </td>
+                <td>
+                  <div class="flex2">
+                    <div>
+                      <div check-box>
+                        <input type="checkbox" name="" value="">
+                      </div>
+                    </div>
+                    <div>
+                      <label for="lable">Diamond</label>
+                    </div>
+                  </div>
+                </td>
+                <td colspan="2">
+                  <div class="flex2">
+                    <div>
+                      <div check-box>
+                        <input type="checkbox" name="" value="">
+                      </div>
+                    </div>
+                    <div>
+                      <label for="lable">Bundled Managed CPE</label>
+                    </div>
+                  </div>
+                </td>
+                <td>
+                  <div class="flex2">
+                    <div>
+                      <div check-box>
+                        <input type="checkbox" name="" value="">
+                      </div>
+                    </div>
+                    <div>
+                      <label for="lable">Enhance</label>
+                    </div>
+                  </div>
+                </td>
+              </tr>
+              <tr>
+                <td></td>
+                <td></td>
+                <td colspan="2">
+                  <div class="flex2">
+                    <div>
+                      <div check-box>
+                        <input type="checkbox" name="" value="">
+                      </div>
+                    </div>
+                    <div>
+                      <label for="lable">VPN Over Dongle</label>
+                    </div>
+                  </div>
+                </td>
+                <td colspan="2">
+                  <div class="flex2">
+                    <div>
+                      <div check-box>
+                        <input type="checkbox" name="" value="">
+                      </div>
+                    </div>
+                    <div>
+                      <label for="lable">VPN Over VSAT</label>
+                    </div>
+                  </div>
+                </td>
+                <td colspan="2">
+                  <div class="flex2">
+                    <div>
+                      <div check-box>
+                        <input type="checkbox" name="" value="">
+                      </div>
+                    </div>
+                    <div>
+                      <label for="lable">NMM Bundled CPE</label>
+                    </div>
+                  </div>
+                </td>
+                <td>
+                  <div class="flex2">
+                    <div>
+                      <div check-box>
+                        <input type="checkbox" name="" value="">
+                      </div>
+                    </div>
+                    <div>
+                      <label for="lable">DDOS</label>
+                    </div>
+                  </div>
+                </td>
+
+              </tr>
+              <tr class="border-bottom">
+                <td></td>
+                <td></td>
+                <td colspan="2">
+                  <div class="flex2">
+                    <div>
+                      <div check-box>
+                        <input type="checkbox" name="" value="">
+                      </div>
+                    </div>
+                    <div>
+                      <label for="lable">Premium</label>
+                    </div>
+                  </div>
+                </td>
+                <td colspan="2">
+                  <div class="flex2">
+                    <div>
+                      <div check-box>
+                        <input type="checkbox" name="" value="">
+                      </div>
+                    </div>
+                    <div>
+                      <label for="lable">NMR</label>
+                    </div>
+                  </div>
+                </td>
+                <td colspan="2">
+                  <div class="flex2">
+                    <div>
+                      <div check-box>
+                        <input type="checkbox" name="" value="">
+                      </div>
+                    </div>
+                    <div>
+                      <label for="lable">NMM-COE</label>
+                    </div>
+                  </div>
+                </td>
+              </tr>
+            </div>
+            <!-- ********************************* VAS  ************************************** -->
+            <!-- ********************************* VAS BANDWIDTH  ************************************** -->
+            <tr class="border-bottom padding">
+              <td></td>
+              <td>VAS Bandwidth</td>
+            </tr>
+            <!-- ********************************* Last Mile  ************************************** -->
+            <div class="last-mile">
+              <tr>
+                <td></td>
+                <td>Last Mile</td>
+                <td>
+                  <div class="flex2">
+                    <div>
+                      {{!-- <div check-box>
+                        <input type="checkbox" name="" value="" Checked>
+                      </div> --}}
+                      <div check-box>
+                        <input type="checkbox" {{#if (or (ne (toUpperCase serviceProvider) "SIFY" ) (ne (toUpperCase
+                          serviceProvider1) "SIFY" ) )}}checked{{/if}}>
+                      </div>
+                    </div>
+                    <div>
+                      <label for="lable">Leased Line</label>
+                    </div>
+                  </div>
+                </td>
+                <td>
+                  <div class="flex2">
+                    <div>
+                      {{!-- <div check-box>
+                        <input type="checkbox" name="" value="">
+                      </div> --}}
+                      <div check-box>
+                        <input type="checkbox" {{#if (or (eq (toUpperCase serviceProvider) "SIFY" ) (eq (toUpperCase
+                          serviceProvider1) "SIFY" ) )}}checked{{/if}}>
+                      </div>
+                    </div>
+                    <div>
+                      <label for="lable">Fiber</label>
+                    </div>
+                  </div>
+                </td>
+                <td>
+                  <div class="flex2">
+                    <div>
+                      <div check-box>
+                        <input type="checkbox" name="" value="">
+                      </div>
+                    </div>
+                    <div>
+                      <label for="lable">VSAT</label>
+                    </div>
+                  </div>
+                </td>
+                <td>
+                  <div class="flex2">
+                    <div>
+                      <div check-box>
+                        <input type="checkbox" name="" value="">
+                      </div>
+                    </div>
+                    <div>
+                      <label for="lable">ADSL</label>
+                    </div>
+                  </div>
+                </td>
+                <td>
+                  <div class="flex2">
+                    <div>
+                      <div check-box>
+                        <input type="checkbox" name="" value="">
+                      </div>
+                    </div>
+                    <div>
+                      <label for="lable">Wireless</label>
+                    </div>
+                  </div>
+                </td>
+                <td>
+                  <div class="flex2">
+                    <div>
+                      <div check-box>
+                        <input type="checkbox" name="" value="">
+                      </div>
+                    </div>
+                    <div>
+                      <label for="lable">3G Datacard</label>
+                    </div>
+                  </div>
+                </td>
+                <td>
+                  <div class="flex2">
+                    <div>
+                      <div check-box>
+                        <input type="checkbox" name="" value="">
+                      </div>
+                    </div>
+                    <div>
+                      <label for="lable">Router Colocation</label>
+                    </div>
+                  </div>
+                </td>
+
+
+              </tr>
+              <tr class="border-bottom">
+                <td></td>
+                <td></td>
+                <td>
+                  <div class="flex2">
+                    <div>
+                      <div check-box>
+                        <input type="checkbox" name="" value="">
+                      </div>
+                    </div>
+                    <div>
+                      <label for="lable">Nailed ISDN</label>
+                    </div>
+                  </div>
+                </td>
+                <td>
+                  <div class="flex2">
+                    <div>
+                      <div check-box>
+                        <input type="checkbox" name="" value="">
+                      </div>
+                    </div>
+                    <div>
+                      <label for="lable">None</label>
+                    </div>
+                  </div>
+                </td>
+                <td>
+                  <div class="flex2">
+                    <div>
+                      <div check-box>
+                        <input type="checkbox" name="" value="">
+                      </div>
+                    </div>
+                    <div>
+                      <label for="lable">Ethernet</label>
+                    </div>
+                  </div>
+                </td>
+                <td>
+                  <div class="flex2">
+                    <div>
+                      <div check-box>
+                        <input type="checkbox" name="" value="">
+                      </div>
+                    </div>
+                    <div>
+                      <label for="lable">PSTN</label>
+                    </div>
+                  </div>
+                </td>
+                <td>
+                  <div class="flex2">
+                    <div>
+                      <div check-box>
+                        <input type="checkbox" name="" value="">
+                      </div>
+                    </div>
+                    <div>
+                      <label for="lable">ISDN</label>
+                    </div>
+                  </div>
+                </td>
+                <td>
+                  <div class="flex2">
+                    <div>
+                      <div check-box>
+                        <input type="checkbox" name="" value="">
+                      </div>
+                    </div>
+                    <div>
+                      <label for="lable">Metro Ethernet</label>
+                    </div>
+                  </div>
+                </td>
+                <td>
+                  <div class="flex2">
+                    <div>
+                      <div check-box>
+                        <input type="checkbox" name="" value="">
+                      </div>
+                    </div>
+                    <div>
+                      <label for="lable">Not Applicable</label>
+                    </div>
+                  </div>
+                </td>
+              </tr>
+            </div>
+            <!-- ********************************* Last Mile Bandwidth  ************************************** -->
+            <tr class="border-bottom padding">
+              <td></td>
+              <td>Last Mile Bandwidth : </td>
+              <td>{{serviceProvider}}-{{bandwidth1}}mbps</td>
+              <td>{{serviceProvider1}}-{{bandwidth2}}mbps</td>
+            </tr>
+            <!-- ********************************* Last Mile Interface  ************************************** -->
+            <div class="last-mile">
+
+              <tr class="border-bottom">
+                <td></td>
+                <td>Last Mile Interface</td>
+
+                <td>
+                  <div class="flex2">
+                    <div>
+                      <div check-box>
+                        <input type="checkbox" name="" value="">
+                      </div>
+                    </div>
+                    <div>
+                      <label for="lable">Ethernet</label>
+                    </div>
+                  </div>
+                </td>
+                <td>
+                  <div class="flex2">
+                    <div>
+                      <div check-box>
+                        <input type="checkbox" name="" value="">
+                      </div>
+                    </div>
+                    <div>
+                      <label for="lable">G703</label>
+                    </div>
+                  </div>
+                </td>
+                <td>
+                  <div class="flex2">
+                    <div>
+                      <div check-box>
+                        <input type="checkbox" name="" value="">
+                      </div>
+                    </div>
+                    <div>
+                      <label for="lable">Serial/V.35</label>
+                    </div>
+                  </div>
+                </td>
+                <td>
+                  <div class="flex2">
+                    <div>
+                      <div check-box>
+                        <input type="checkbox" name="" value="">
+                      </div>
+                    </div>
+                    <div>
+                      <label for="lable">Optical</label>
+                    </div>
+                  </div>
+                </td>
+                <td>
+                  <div class="flex2">
+                    <div>
+                      <div check-box>
+                        <input type="checkbox" name="" value="">
+                      </div>
+                    </div>
+                    <div>
+                      <label for="lable">BNC</label>
+                    </div>
+                  </div>
+                </td>
+              </tr>
+            </div>
+            <!-- ********************************* Last Mile Provision BySIFY  ************************************** -->
+            <tr class="border-bottom padding">
+              <td></td>
+              <td colspan="2">Last Mile Provision By SIFY </td>
+            </tr>
+            <!-- ********************************* Customer Type  ************************************** -->
+            <div class="customer-type">
+
+              <tr class="border-bottom">
+                <td>1.3</td>
+                <td>Customer Type</td>
+
+                <td>
+                  <div class="flex2">
+                    <div>
+                      <div check-box>
+                        <input type="checkbox" name="" value="">
+                      </div>
+                    </div>
+                    <div>
+                      <label for="lable">SAM</label>
+                    </div>
+                  </div>
+                </td>
+                <td>
+                  <div class="flex2">
+                    <div>
+                      <div check-box>
+                        <input type="checkbox" name="" value="">
+                      </div>
+                    </div>
+                    <div>
+                      <label for="lable">CAM</label>
+                    </div>
+                  </div>
+                </td>
+                <td>
+                  <div class="flex2">
+                    <div>
+                      <div check-box>
+                        <input type="checkbox" name="" value="">
+                      </div>
+                    </div>
+                    <div>
+                      <label for="lable">ISP</label>
+                    </div>
+                  </div>
+                </td>
+                <td>
+                  <div class="flex2">
+                    <div>
+                      <div check-box>
+                        <input type="checkbox" name="" value="">
+                      </div>
+                    </div>
+                    <div>
+                      <label for="lable">Other BSO</label>
+                    </div>
+                  </div>
+                </td>
+              </tr>
+            </div>
+            <!-- ********************************* Customer Purchase Order Number  ************************************** -->
+            <tr class="border-bottom padding">
+              <td>1.4</td>
+              <td colspan="2">Customer Purchase Order Number: {{poDetails.poRefNo}}</td>
+              <td colspan="2">Purchase Order Date :</td>
+              <td>{{poDate}}</td>
+            </tr>
+            <!-- ********************************* Service taken by customer for  ************************************** -->
+            <div class="Service taken by customer for">
+              <tr class="border-bottom">
+                <td>1.5</td>
+                <td colspan="2">Service taken by customer for</td>
+                <td>
+                  <div class="flex2">
+                    <div>
+                      <div check-box>
+                        <input type="checkbox" name="" value="">
+                      </div>
+                    </div>
+                    <div>
+                      <label for="lable">Own Use</label>
+                    </div>
+                  </div>
+                </td>
+                <td>
+                  <div class="flex2">
+                    <div>
+                      <div check-box>
+                        <input type="checkbox" name="" value="">
+                      </div>
+                    </div>
+                    <div>
+                      <label for="lable">Reselling</label>
+                    </div>
+                  </div>
+                </td>
+                <td colspan="3">
+                  <p>In case reselling does the link touches customer network :</p>
+                </td>
+              </tr>
+            </div>
+            <!-- ********************************* Customer Type  ************************************** -->
+            <div class="customer-type">
+              <tr class="border-bottom">
+                <td>1.6</td>
+                <td>CPE</td>
+                <td>
+                  <div class="flex2">
+                    <div>
+                      <div check-box>
+                        <input type="checkbox" name="" value="">
+                      </div>
+                    </div>
+                    <div>
+                      <label for="lable">On Opex</label>
+                    </div>
+                  </div>
+                </td>
+                <td>
+                  <div class="flex2">
+                    <div>
+                      <div check-box>
+                        <input type="checkbox" name="" value="">
+                      </div>
+                    </div>
+                    <div>
+                      <label for="lable">On Capex</label>
+                    </div>
+                  </div>
+                </td>
+                <td>
+                  <div class="flex2">
+                    <div>
+                      <div check-box>
+                        <input type="checkbox" name="" value="">
+                      </div>
+                    </div>
+                    <div>
+                      <label for="lable">Bundled</label>
+                    </div>
+                  </div>
+                </td>
+                <td>
+                  <div class="flex2">
+                    <div>
+                      <div check-box>
+                        <input type="checkbox" name="" value="">
+                      </div>
+                    </div>
+                    <div>
+                      <label for="lable">Customer own</label>
+                    </div>
+                  </div>
+                </td>
+              </tr>
+              <tr class="border-bottom">
+                <td></td>
+                <td>CPE Interface</td>
+                <td>
+                  <div class="flex2">
+                    <div>
+                      <div check-box>
+                        <input type="checkbox" name="" value="">
+                      </div>
+                    </div>
+                    <div>
+                      <label for="lable">Ethernet</label>
+                    </div>
+                  </div>
+                </td>
+                <td>
+                  <div class="flex2">
+                    <div>
+                      <div check-box>
+                        <input type="checkbox" name="" value="">
+                      </div>
+                    </div>
+                    <div>
+                      <label for="lable">G703</label>
+                    </div>
+                  </div>
+                </td>
+                <td>
+                  <div class="flex2">
+                    <div>
+                      <div check-box>
+                        <input type="checkbox" name="" value="">
+                      </div>
+                    </div>
+                    <div>
+                      <label for="lable">BNC</label>
+                    </div>
+                  </div>
+                </td>
+                <td>
+                  <div class="flex2">
+                    <div>
+                      <div check-box>
+                        <input type="checkbox" name="" value="">
+                      </div>
+                    </div>
+                    <div>
+                      <label for="lable">Optical</label>
+                    </div>
+                  </div>
+                </td>
+                <td>
+                  <div class="flex2">
+                    <div>
+                      <div check-box>
+                        <input type="checkbox" name="" value="">
+                      </div>
+                    </div>
+                    <div>
+                      <label for="lable">Serial/V.35</label>
+                    </div>
+                  </div>
+                </td>
+              </tr>
+            </div>
+            <!-- ********************************* Contract Term  ************************************** -->
+            <tr class="border-bottom padding">
+              <td>1.7</td>
+              <td>Contract Term</td>
+              <td>5 YEARS</td>
+            </tr>
+            <!-- ********************************* Billing Pattern  ************************************** -->
+            <tr class="border-bottom padding">
+              <td>1.8</td>
+              <td>Billing Pattern: </td>
+              <td class="no-wrap">
+                {{serviceProvider}}-{{billingPattern}},&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;{{serviceProvider1}}-{{billingPattern1}}
+              </td>
+            </tr>
+
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+  <!-- ************************ CONTACT DETAILS ******************* -->
+  <div class="container page-1">
+    <div class="contact">
+      <div class="top-heading">
+        <h1>CONTACT DETAILS</h1>
+      </div>
+      <!-- ********************************* TABLE  ************************************** -->
+
+      <ul>
+        <li>Contact Person Name: {{contactPerson.firstName}} {{contactPerson.lastName}}</li>
+        <li>Telephone Number: {{contactPerson.mobile}} </li>
+        <li>Email: {{contactPerson.email}} </li>
+
+      </ul>
+    </div>
+    <!-- ************************ ADDRESS DETAILS ******************* -->
+    <div class="address-detail contact">
+      <div class="top-heading">
+        <h1>Address Details</h1>
+      </div>
+      <table class="table table-bordered">
+        <thead>
+          <tr>
+            <th scope="col">Link Type</th>
+            <th scope="col">Shipping Address</th>
+            <th scope="col">Billing Address</th>
+            <th scope="col"></th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td scope="row" width="10%">
+              LINK 1 POINT A</td>
+            <td scope="row" width="30%">
+              {{concatenatedShipping}} </td>
+            <td scope="row" width="30%">
+              {{concatenatedBilling}} </td>
+            <td scope="row" width="70%">
+              Permission Clearance Date :
+            </td>
+          </tr>
+          <tr>
+            <td scope="row" width="10%">
+              LINK 1 POINT B</td>
+            <td scope="row" width="30%">
+              {{concatenatedShippingB}} </td>
+            <td scope="row" width="30%">
+              {{concatenatedBilling}} </td>
+            <td scope="row" width="70%">
+              Permission Clearance Date :
+            </td>
+          </tr>
+          <tr>
+            <td scope="row" width="10%">
+              LINK 2 POINT A</td>
+            <td scope="row" width="30%">
+              {{concatenatedShipping}} </td>
+            <td scope="row" width="30%">
+              {{concatenatedBilling}} </td>
+            <td scope="row" width="70%">
+              Permission Clearance Date :
+            </td>
+          </tr>
+          <tr>
+            <td scope="row" width="10%">
+              LINK 2 POINT B</td>
+            <td scope="row" width="30%">
+              {{concatenatedShippingB1}} </td>
+            <td scope="row" width="30%">
+              {{concatenatedBilling}} </td>
+            <td scope="row" width="70%">
+              Permission Clearance Date :
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <!-- ************************ SITE NETWORK DETAILS ******************* -->
+    <div class="site-network">
+      <div class="top-heading">
+        <h1>Site Network Details</h1>
+      </div>
+      <table class="table table-bordered">
+        <tbody>
+          <tr>
+            <td scope="row">
+              <div class="billing">
+                <ul>
+                  <li>
+                    <div class="flex2">
+                      <div class="left">
+                        <p>Availability of VOIP Network :</p>
+                      </div>
+                      <div class="right">
+                        <p></p>
+                      </div>
+                    </div>
+                  </li>
+                </ul>
+              </div>
+            </td>
+            <td scope="row">
+              <div class="billing">
+                <ul>
+                  <li>
+                    <div class="flex2">
+                      <div class="left">
+                        <p> OSP License Number : </p>
+                      </div>
+                      <div class="right">
+                        <p></p>
+                      </div>
+                    </div>
+                  </li>
+                </ul>
+              </div>
+            </td>
+          </tr>
+          <tr>
+            <td scope="row">
+              <div class="billing">
+                <ul>
+                  <li>
+                    <div class="flex2">
+                      <div class="left">
+                        <p> Availability of Other ISP Links :</p>
+                      </div>
+                      <div class="right">
+                        <p></p>
+                      </div>
+                    </div>
+                  </li>
+                </ul>
+              </div>
+            </td>
+            <td scope="row">
+              <div class="billing">
+                <ul>
+                  <li>
+                    <div class="flex2">
+                      <div class="left">
+                        <p> Is other ISP link to be Integrated with Sify Solution : </p>
+                      </div>
+                      <div class="right">
+                        <p></p>
+                      </div>
+                    </div>
+                  </li>
+                </ul>
+              </div>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <!-- ************************ CHARGES DESCRIPTION ******************* -->
+    <div class="top-heading">
+      <h1>Charges Description</h1>
+    </div>
+    <div class="charge-description">
+
+      {{!-- <div class="heading">Dedicated Internet Access</div> --}}
+      <table style="width:100%">
+        <colgroup>
+          <col width="33%">
+          <col width="33%">
+          <col width="33%">
+        </colgroup>
+        <thead>
+          <tr>
+            <th scope="col">
+              <span>Request</span>
+            </th>
+            <th scope="col">
+              <span>One Time Charges (OTC)</span>
+            </th>
+            <th scope="col">
+              <span>Annual Recurring Charges (ARC)</span>
+            </th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>
+              <p style="font-weight:600">Link 1 - Point A</p>
+              <p style="font-weight:400">Bandwidth Charges - {{pointALocation.city}} - {{bandwidth1}} mbps; Service
+                Provider - {{toUpperCase serviceProvider}};
+                SAC ID - {{bandwidthData1.sacId}}; Scenario ID - {{bandwidthData1.scenario}}</p>
+            </td>
+            <td>₹ {{bandwidthPriceValue.otcPointALink1}}</td>
+            <td>₹ {{bandwidthPriceValue.arcPointALink1}}</td>
+          </tr>
+          <tr>
+            <td style="font-weight:600">
+              <p style="font-weight:600">Link 1 - Point B</p>
+              <p style="font-weight:400">Bandwidth Charges - {{shippingAddressDetailB.city}} - {{bandwidth1}} mbps;
+                Service
+                Provider - {{toUpperCase serviceProvider}};
+                SAC ID - {{bandwidthData1.sacId}}; Scenario ID - {{bandwidthData1.scenario}}</p>
+            </td>
+            <td>₹ {{bandwidthPriceValue.otcPointBLink1}}</td>
+            <td>₹ {{bandwidthPriceValue.arcPointBLink1}}</td>
+          </tr>
+          <tr>
+            <td style="font-weight:600">
+              <p style="font-weight:600">Link 2 - Point A</p>
+              <p style="font-weight:400">Bandwidth Charges - {{pointALocation.city}} - {{bandwidth2}} mbps; Service
+                Provider - {{toUpperCase serviceProvider1}};
+                SAC ID - {{bandwidthData2.sacId}}; Scenario ID - {{bandwidthData2.scenario}}</p>
+            </td>
+            <td>₹ {{bandwidthPriceValue.otcPointALink2}}</td>
+            <td>₹ {{bandwidthPriceValue.arcPointALink2}}</td>
+          </tr>
+          <tr>
+            <td style="font-weight:600">
+              <p style="font-weight:600">Link 2 - Point B</p>
+              <p style="font-weight:400">Bandwidth Charges - {{shippingAddressDetailB1.city}} - {{bandwidth2}} mbps;
+                Service
+                Provider - {{toUpperCase serviceProvider1}};
+                SAC ID - {{bandwidthData2.sacId}}; Scenario ID - {{bandwidthData2.scenario}}</p>
+            </td>
+            <td>₹ {{bandwidthPriceValue.otcPointBLink2}}</td>
+            <td>₹ {{bandwidthPriceValue.arcPointBLink2}}</td>
+          </tr>
+          <tr>
+            <td class="text-right1">Grand Total</td>
+            <td class="text-right1">₹{{bandwidthPriceValue.totalOtc}}</td>
+            <td class="text-right1">₹ {{bandwidthPriceValue.totalArc}}</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <!-- ************************ SPECIAL COMMENT AND NOTES ******************* -->
+    <div class="special-notes">
+      <div class="top-heading">
+        <h1>Special Comment And Notes</h1>
+      </div>
+      <div class="row special-comment">
+        <div class="col-md-4">
+          <div class="comments">
+            <p style="margin-bottom: 3px;">
+              Comments:
+            </p>
+            <p>
+              Other terms and condition as per RateCard
+            </p>
+          </div>
+          <div class="applicant-name" style="margin-bottom: 41px;">
+            <p style="margin-bottom: 3px;">
+              Note Applicant name/Authorized signatories Name
+            </p>
+            <p>
+              {{cust_name}}{{authorized_name}}
+            </p>
+            <div class="main-heading2 ">
+              <h1 class="company-name">{{customerName}}</h1>
+              <div class="main-heading2 ">
+                <div class="sub-heading signature">
+                  <p>Signature: <span style="color: white;">/sn1/</span></p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+
+    <div class="flex">
+
+
+      <div class="applicant-name">
+        <p style="margin-bottom: 3px;">
+          Designation: AUTHORIZED SIGNATORY
+        </p>
+      </div>
+      <div>
+        <p style="margin-bottom: 0px;">Place: {{place}}</p>
+      </div>
+      <div>
+        <p style="margin-bottom: 0px;">Date : {{poDate}}</p>
+      </div>
+    </div>
+
+  </div>
+  </div>
+  <div class="page-2">
+
+
+    <!-- ************************ TERMS AND CONDITIONS ******************* -->
+    <div class="terms-conditions" style="margin-top: 20px;">
+      <div class="heading">
+        Terms and conditions
+      </div>
+      <div class="content">
+        <p>On acceptance of duly signed Order form for the mentioned services from customer by Sify, an agreement is
+          hereby formed between the customer, named in the order form (hereinafter referred to as the "Customer") of the
+          one part and Sify Technologies Limited having its Registered office at 2nd Floor, Tidel Park, No.4 Rajiv
+          Gandhi Salai , Taramani Chennai - 600 113 (hereinafter referred to as " SIFY ") of the other part the customer
+          has been provided with the details of different services/ schemes including applicable charges . The customer
+          has understood the same & exercised his choice accordingly.
+        </p>
+        <ol>
+          <li>
+            <ol>
+
+              <li>This agreement will come into effect from the date of signing of the terms & conditions and/ or
+                Service Installation Report whichever is later & shall be valid unless terminated by either of the
+                party. </li>
+              <li>The agreement period shall be limited to the last date of validity of the license of SIFY for the
+                operation of NLD/ILD/ISP service in the concerned licensed geographical areas along with its extension
+                as received from time to time from the licensor i.e. Department of Telecommunications,
+                Ministry of communications, Government of India. It is also subject to all applicable laws, bylaws,
+                rules, regulations, notifications,
+                orders, directions of the Government (Centre & State) / Local Municipality/Court/ Tribunal.
+              </li>
+              <li>SIFY reserves the right to terminate the service of any customer who is not competent to enter into
+                any contract under the Indian Contract Act, 1872. </li>
+              <li>Except as provided elsewhere either party may end the agreement by written notice
+                giving not less than 60 days to other party but such a notice shall not absolve the customer of its
+                liability to make payments of the accounts that may be due and outstanding on the date of such notice or
+                as may become due subsequently.
+                In case of early termination within 12 months from start of service the customer remains liable to pay
+                for the entire year one service charges.
+              </li>
+            </ol>
+          </li>
+          <li>
+            <ol>
+              The equipment if any provided by Sify is licensed to use to obtain access to the network during the
+              Agreement period only and shall return the same to SIFY upon the termination/ determination hereof and/ or
+              upon disconnection of service.
+              <li>SIFY connection/ Service shall be non-transferable in nature. Any private transfer
+                effected by the customer shall not absolve the customer of his primary duty towards
+                <p>a) SIFY for charges levied pertaining to such particular connection/ Service and/ or </p>
+                <p>b) Proper usage as envisaged under Clause 5.1. </p>
+              </li>
+              <li>
+                SIFY's acceptance of payment from a person other than the customer shall not amount to SIFY having
+                transferred or modified any of rights & obligations to the customer or to such third parties.
+              </li>
+              <li>
+                For addition/ deletion/ change in any supplementary services/ plan / scheme/ features, customer shall
+                submit order in the requisite form and shall be bound by the additional terms thereof.
+                <ol>
+                  <li>
+                    Any withdrawal/ change in supplementary services/ plan / scheme/ features shall entitle the customer
+                    to adjustment/ refund of the money already paid as per applicable terms & conditions.
+                  </li>
+                </ol>
+              </li>
+            </ol>
+
+          </li>
+          <!-- ****************** 3 **************** -->
+          <li>
+            <ol>
+              <li>The Customer hereby agrees that
+                <p>a) He will not use the connection/ service provided for any unlawful/ illegal/ immoral purposes. </p>
+                <p>b) He will not use improper/ abusive/ indecent/ threatening/ harassing language on the service
+                  connection. </p>
+                <p>c) He will not send obscene, indecent, threatening, harassing, unsolicited messages or messages
+                  affecting/ infringing national interest to create any damage or risk to SIFY or its equipment/ network
+                  and/or other customers. </p>
+                <ol>
+                  <li>
+                    In case of failure to observe above conditions, SIFY reserves the right to disconnect service
+                    without liability, at its sole discretion.
+                  </li>
+                </ol>
+              </li>
+              <li>
+                The Customer will be responsible for safe keeping of any hardware (Router/Modem/Wireless access point)
+                provided to him to gain access to the network of SIFY.
+                <ol>
+                  <li> In case of loss of hardware (Router/Modem/Wireless access point ) by the customer, the same shall
+                    be reported to SIFY at the earliest.</li>
+                  <li>The liability arising from the unauthorized use/ misuse of hardware (Router/Modem/Wireless access
+                    point ) shall be borne by/ lie on the customer.</li>
+                  <li>On request from the customer, SIFY shall issue duplicate hardware(Router/Modem/Wireless access
+                    point ) against Charges as set out in the schedule from time to time.</li>
+
+                </ol>
+              </li>
+
+              <li>3.3 The Customer will provide all information and cooperation to SIFY that SIFY may reasonably require
+                from time to time. </li>
+
+              <li> 3.4 The customer hereby agrees to indemnify and hold SIFY harmless against any claim against SIFY for
+                libel or slander arising out of communications sent or received by customer on SIFY's network. The
+                customer shall also indemnify SIFY for any claim against SIFY arising out of any infringement or
+                violation of copy right by the customer or by anyone else using the service provided to the customer.
+              </li>
+            </ol>
+
+          </li>
+          <!-- ****************** 4 **************** -->
+          <li>
+            <ol>
+              <li>SIFY shall be at liberty to provide the services under any brand name.
+              </li>
+              <li>
+                SIFY reserves the right to seek/ verify financial and other information that customer's Banker/ Credit
+                provides and such other sources and reserves the right to reject Service even after activation for any
+                reasons without liability.
+              </li>
+              <li>The information provided by customer in the order form and/ or subsequent forms and/ or
+                collected/gathered by SIFY shall be
+                property of SIFY even if application is rejected/ refused and/ or connection is disconnected. SIFY may
+                use the said information in any manner, if deems fit.
+              </li>
+              <li>SIFY will not be liable to the customer for any loss of business, profit, revenue or goodwill,
+                anticipated savings use of contracts or for any indirect or consequential loss howsoever it arises.
+              </li>
+              <li>SIFY shall not be liable for any delayed service activation. </li>
+              <li>SIFY will not be liable for any dealings for the customer with any party which is not authorized to
+                deal on its behalf. </li>
+              <li>SIFY is not responsible for the acts of Franchisees/Business Associates/ Direct Selling Agents/
+                Channel Partners/ Dealers/ Retailers with regard to the scheme / commercial which are not authorized by
+                SIFY or which are purported to have been offered on behalf of SIFY without the latter's sanction. </li>
+              <li>Repeat - SIFY shall not be responsible for any civil or criminal liability incurred by the customer
+                due to misuse of the service provided by SIFY i.e. any acts of commission or omission by the customer.
+              </li>
+              <li>SIFY shall not be liable for any act of commission or omission of any third
+                party/suppliers/manufacturers including any agency/company offering any privilege or benefits to
+                customer without specific permission or authority of SIFY. </li>
+              <li>SIFY will not be held liable in case services are affected outside its control viz.Atmospheric
+                conditions, Structures (Building/ Bridges) & proximity of Base Stations, acts of God or any other Force
+                Majeure conditions. </li>
+            </ol>
+          </li>
+          <!-- ****************** 5 **************** -->
+          <li>
+            <ol>
+              <li>The scope of services is governed by the statutory guidelines issued by the Telecom Regulatory
+                Authority & Govt. of India within the parameters of license agreement executed with the Ministry of
+                Communications, Govt. of India. The Telegraph Act, 1885 and the Indian Telegraph Rules, 1951 framed
+                under the same act, as amended from time to time, govern the services and the customer shall abide by
+                them.
+              </li>
+              <li>
+                SIFY is entitled to change, vary, add, withdraw any services/additional services, supplementary
+                services, etc. an d or change, vary, add, alter, delete, withdrawn /all
+                charges/prices/discounts/surcharges, etc. related thereto including equipments, accessory (ies) and/or
+                prices thereto etc. at any time in its sole discretion for one or more or all customers.
+              </li>
+              <li>
+                SIFY will test the equipment prior to activation & customer shall ensure its functionalities thereafter.
+                SIFY shall not be responsible for any of the defect/ fault etc. which is not expressly covered by the
+                manufacturer of the equipment.
+              </li>
+              <li>Any repairs/ exchange carried out by SIFY at the request of customer for defects, etc. shall be
+                charged from the customer as per SIFY policy on the subject from time to time.
+                <ol>
+                  <li>
+                    In case of suspension/ disconnection etc. reconnection may be made by SIFY in its sole discretion on
+                    such additional terms as SIFY may determine. Now, it is hereby agreed by & between the parties:
+
+                    Period of Agreement : - Minimum 12 months Agreement / Terms & Conditions
+
+                  </li>
+                </ol>
+              </li>
+
+
+            </ol>
+          </li>
+          <!-- ****************** 6 **************** -->
+          <li>
+            <ol>
+              Should we add a clause that allows auto-renewal at the same rate if there is no explicit change in rates
+              initiated by the customer
+              <li>
+                SIFY may withdraw/ add/ change/ vary any services/ supplementary services/ scheme/ plans etc. and /or to
+                vary the terms and change at any time in compliance with the directions of the Govt. agencies.
+              </li>
+
+            </ol>
+          </li>
+          <!-- ****************** 7 **************** -->
+          <li>
+            <ol>
+              <li>
+                The rates/ charges may change as per the directives of TRAI/ any statutory authority from time to time.
+              </li>
+              <li>
+                Any increase/addition/introduction of taxes and/or levy of taxes, duties or any other statutory charges,
+                etc. in future shall be to the customer's account. No separate notice will be issued to him in this
+                regard and the same shall be deemed to be part of tariff.
+              </li>
+              <li>
+                All discounts or other special benefits announced by SIFY from time to time shall have the time
+                limitation. SIFY shall have the right to withdraw/ vary/ extend any/ all such discounts, etc. at any
+                time without notice.
+              </li>
+              <li>
+                A service tax or any other tax as notified from time to time, by the Govt. of India/ Govt. of J&K (as
+                applicable) shall be levied on all charges
+              </li>
+
+
+            </ol>
+          </li>
+          <!-- ****************** 8 **************** -->
+          <li>
+            <ol>
+              <li>The billing cycle shall normally run on Quarterly basis in advance or such other frequency as may be
+                decided by SIFY from time to time and periodic bills will be issued accordingly. The customer is
+                responsible to pay his bills by the prescribed date. It is incumbent on the customer to enquire for his/
+                her balance and settle the same in case of non receipt of monthly bill for any reason whatsoever. </li>
+              <li> SIFY reserves the right to raise interim bills and the customer agrees to make such interim payment
+                as and when required by SIFY, based on internal credit rating of SIFY. </li>
+              <li> Bills will be sent to the billing address of customer as furnished by him /her. For any change of
+                address, the billing department should receive notification in writing well in advance to change the
+                address along with such proof to accept the change.
+                <p>(a) In case any charges are disputed, customer shall intimate SIFY within two days of receipt of
+                  bills. Incase of non receipt of such information the charges will be presumed to have been accepted.
+                  Customer shall have to pay full amount of even disputed charges pending settlement of disputes. </p>
+              </li>
+              <li>All charges and other sums to be paid by
+
+                customer are due for payment by prescribed due date. All charges must be paid in full without any
+                deduction, set off with holding. All payments must be made in favour of SIFY Technologies Limited.
+              </li>
+              <li> The loss of or inability to use the customer equipment does not bring the agreement or the customer
+                liability to pay the charges at the end.
+              </li>
+              <li> Where a security deposit has been paid, the SIFY is entitled to retain it and apply it as it decides,
+                in full or to the partial satisfaction of any sums due from the customer to SIFY any time. At the end of
+                the agreement period, provided all sums payable to SIFY have been duly paid, the balance (if any) of the
+                deposit or fee will be repaid to the customer on fulfillment of such conditions as may be intimated by
+                SIFY. No interest will be paid on the deposit. SIFY reserves the right to adjust security deposit of the
+              </li>
+              <li> Penal Charges for delayed Payment:The payment against bills beyond the stipulated date shall entail
+                an interest charges @ 2% per month or such other rate fixed amount as may be decided by SIFY from time
+                to time over the payment from the date it became due. This however is without prejudice to rights of
+                SIFY to suspend the services partially or fully due to non-payment.
+              </li>
+            </ol>
+          </li>
+          <!-- ****************** 9 **************** -->
+          <li>
+            <ol>
+              <li>SIFY may at any time suspend, without notice and without any liability, the service wholly or
+                partially and/or disconnect any customer equipment from the network for any reason which is found to be
+                reasonable
+                Page 3 of 4 by SIFY including any of the following circumstances.
+                <p> a) Due to any discrepancy noticed in the material particulars provided in the form overleaf
+                  including address confirmation. In case it is found that the information furnished in the order form
+                  is incorrect/ false and/ or the documents enclosed are not truthful/ genuine, the services provided
+                  are liable to be withdrawn immediately without any notice. In addition action may be taken by Police /
+                  Security agencies as deemed fit. </p>
+                <p>b) The nonpayment of bills beyond the due date The SIFY reserves the right to totally or partially
+                  disconnect the customer in case of nonpayment of the due bill by the due date or in case the cheque is
+                  dishonored. Although no notice is mandatory, all warning either as verbal or written communication
+                  shall be construed as due notice in this regard. </p>
+                <p> c) During technical failures, modification or repair or testing of the network. </p>
+                <p>d) SIFY reserves the right totally or partially disconnect the customer connection without notifying
+                  him in the case of his exceeding the prescribed credit limit. SIFY does not however guarantee to
+                  effect such suspension /disconnection immediately upon the customer reaching the credit limit. The
+                  SIFY has the right to predetermine and prefix the credit limit to usage of Services. In the event of
+                  the customer having exceeding his predetermined limit he will be responsible to pay all services
+                  obtained even beyond the stated limit. </p>
+                <p>e) When the agreement is terminated owing to any reason in consonance with the terms of this
+                  agreement. </p>
+                <p>f) Any other reason which is found to be reasonable by SIFY warranting suspension / disconnection.
+                </p>
+              </li>
+            </ol>
+          </li>
+          <!-- ****************** 10 **************** -->
+          <li>
+            <ol>
+              <li>All such dispute & differences that may arise between the parties hereto as to the meaning,
+                construction or effect of the terms & provisions of this agreement or as to the right or claim of the
+                either party under this agreement shall be referred to the sole arbitration by an executive nominated by
+                SIFY.
+                <ol>
+                  <li>The customer will not raise any objection in any such appointment that arbitrator so appointed is
+                    employee of the SIFY. </li>
+                  <li>The same will be settled by Arbitration conducted in accordance with the Provisions of Arbitration
+                    and Conciliation Act, 1996 or any statutory modification or re- enactment thereof or any rules made
+                    thereof. </li>
+                </ol>
+              </li>
+            </ol>
+          </li>
+          <!-- ****************** 11 **************** -->
+          <li>
+            <ol>
+              <li>Any notice pursuant to this agreement shall be deemed duly given or made when they have been delivered
+                by regd. Post/ FAX/ by hand addressed to the party at the address set forth at the beginning of this
+                agreement or to such other address as has been given to the other party in writing.
+              </li>
+            </ol>
+          </li>
+          <!-- ****************** 12 **************** -->
+          <li>
+            <ol>
+              <li>
+                The Courts at the headquarter of Chennai shall have exclusive jurisdiction under this agreement. I
+                confirm that I have read the terms & conditions and agree to abide by them.
+                Privacy of communication is not guaranteed which is subject to Regulation of the Government. Charges
+                :-Billing and Payment :Suspension and Disconnection Dispute Resolution/Arbitration :-
+                Notice :-Litigation :-payable by the customer.
+              </li>
+            </ol>
+          </li>
+        </ol>
+
+      </div>
+    </div>
+    <!-- *********************** Signature ********************* -->
+    <div class="main-heading2 ">
+      <h1 class="company-name">{{customerName}}</h1>
+      <div class="sub-heading signature">
+        <p>Signature: <span style="color: white;">/sn1/</span></p>
+      </div>
+    </div>
+  </div>
+  <div class="footer1">
+    <div {{!-- class="flex2" --}}>
+      <span> {{!-- <svg width="8" height="8" viewBox="0 0 8 8" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <g clip-path="url(#clip0_74_5329)">
+            <path
+              d="M4 0.75C3.35721 0.75 2.72886 0.940609 2.1944 1.29772C1.65994 1.65484 1.24338 2.16242 0.997393 2.75628C0.751408 3.35014 0.687047 4.00361 0.812449 4.63404C0.937851 5.26448 1.24738 5.84358 1.7019 6.2981C2.15643 6.75262 2.73552 7.06215 3.36596 7.18755C3.9964 7.31295 4.64986 7.24859 5.24372 7.00261C5.83758 6.75662 6.34516 6.34006 6.70228 5.8056C7.05939 5.27114 7.25 4.64279 7.25 4C7.24909 3.13833 6.90639 2.3122 6.29709 1.70291C5.6878 1.09361 4.86168 0.75091 4 0.75ZM4 6.75C3.4561 6.75 2.92442 6.58872 2.47218 6.28654C2.01995 5.98437 1.66747 5.55488 1.45933 5.05238C1.25119 4.54988 1.19673 3.99695 1.30284 3.4635C1.40895 2.93005 1.67086 2.44005 2.05546 2.05546C2.44005 1.67086 2.93006 1.40895 3.4635 1.30284C3.99695 1.19673 4.54988 1.25119 5.05238 1.45933C5.55488 1.66747 5.98437 2.01995 6.28654 2.47218C6.58872 2.92442 6.75 3.4561 6.75 4C6.74917 4.72909 6.45918 5.42808 5.94363 5.94363C5.42809 6.45918 4.72909 6.74917 4 6.75ZM3 4C3 4.20988 3.06604 4.41444 3.18876 4.58471C3.31148 4.75498 3.48466 4.88231 3.68377 4.94868C3.88289 5.01505 4.09783 5.01709 4.29817 4.95451C4.4985 4.89193 4.67407 4.76791 4.8 4.6C4.83983 4.54696 4.89909 4.51191 4.96476 4.50256C5.03042 4.49321 5.09711 4.51033 5.15016 4.55016C5.2032 4.58998 5.23825 4.64924 5.2476 4.71491C5.25695 4.78058 5.23983 4.84727 5.2 4.90031C5.01106 5.1521 4.7477 5.33806 4.44721 5.43186C4.14672 5.52566 3.82433 5.52255 3.52571 5.42296C3.22709 5.32338 2.96736 5.13237 2.78332 4.87699C2.59927 4.6216 2.50024 4.31479 2.50024 4C2.50024 3.68521 2.59927 3.3784 2.78332 3.12301C2.96736 2.86763 3.22709 2.67662 3.52571 2.57704C3.82433 2.47745 4.14672 2.47434 4.44721 2.56814C4.7477 2.66194 5.01106 2.8479 5.2 3.09969C5.21972 3.12595 5.23407 3.15584 5.24224 3.18765C5.25041 3.21947 5.25223 3.25257 5.2476 3.28509C5.24297 3.3176 5.23198 3.34889 5.21526 3.37716C5.19855 3.40543 5.17642 3.43012 5.15016 3.44984C5.12389 3.46956 5.094 3.48392 5.06219 3.49208C5.03038 3.50025 4.99727 3.50207 4.96476 3.49744C4.93224 3.49281 4.90096 3.48183 4.87269 3.46511C4.84442 3.44839 4.81972 3.42626 4.8 3.4C4.67407 3.23209 4.4985 3.10807 4.29817 3.04549C4.09783 2.98291 3.88289 2.98495 3.68377 3.05132C3.48466 3.11769 3.31148 3.24502 3.18876 3.41529C3.06604 3.58556 3 3.79012 3 4Z"
+              fill="#1E2122" />
+          </g>
+          <defs>
+            <clipPath id="clip0_74_5329">
+              <rect width="8" height="8" fill="white" />
+            </clipPath>
+          </defs>
+        </svg> --}}
+        © {{currentYear}} Sify Technologies Limited. All Rights Reserved.</span>
+      <span>
+        © {{currentYear}} Sify Digital Services Limited. All Rights Reserved.</span>
+    </div>
+  </div>
+  <!-- *********************** Rough work ********************* -->
+
+
+
+  <!-- ***************************************************** CAF ************************************************** -->
+</body>
+
+
+</html>

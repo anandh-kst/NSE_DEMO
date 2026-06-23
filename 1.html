@@ -1,0 +1,70 @@
+<html>
+  <head>
+    <title>NSE-MODIFY</title>
+    <style>
+      table { width: 100%; border-collapse: collapse; }
+      thead tr, td { border: 2px solid #302f2f; padding: 8px; text-align: left; }
+      tbody th, td { border: 2px solid #302f2f; padding: 8px; text-align: left; }
+      th { color: white; font-weight: bold; }
+      pre { white-space: pre-wrap; word-wrap: break-word; }
+    </style>
+  </head>
+  <body>
+    <div style="background-color:#ffffff; margin: 1px; font-size: 16px; color: #474747; font-family: 'Myriad Pro', sans-serif;">
+      <br/>
+      <table>
+        <thead>
+          <tr>
+            <td colspan="2" style="background-color: white; color: rgb(9, 9, 9); text-align: center; font-size: 18px; font-weight: bold; padding: 12px;">
+              NSE ERROR LOG
+            </td>
+          </tr>
+        </thead>
+      </table>
+      <table style="width: 100%; border-spacing: 10px 5px;">
+        <tr>
+          <td style="font-weight: bold;">reqId</td>
+          <td>54501</td>
+        </tr>
+        <tr>
+          <td style="width: 40%; font-weight: bold;">Message</td>
+          <td>Request failed with status code 400</td>
+        </tr>
+        <tr>
+          <td style="font-weight: bold;">Date</td>
+          <td>2025-02-25T06:02:45.101Z</td>
+        </tr>
+        <tr>
+          <td style="font-weight: bold;">Response Data:</td>
+          <td>
+            <strong>STATUS:</strong> E<br/>
+            <strong>MESSAGE:</strong> SHIP_SITE_CODE is Mandatory for ITEM
+          </td>
+        </tr>
+        <tr>
+          <td style="font-weight: bold;">Stack Trace:</td>
+          <td>
+            <pre>
+AxiosError: Request failed with status code 400
+    at settle (/home/sslportal/onesify/nsedev/node_modules/axios/dist/node/axios.cjs:2026:12)
+    at IncomingMessage.handleStreamEnd (/home/sslportal/onesify/nsedev/node_modules/axios/dist/node/axios.cjs:3142:11)
+            </pre>
+          </td>
+        </tr>
+        <tr>
+          <td style="font-weight: bold;">Config (First 25 chars):</td>
+          <td>Config data first 25 chars...</td>
+        </tr>
+        <tr>
+          <td style="font-weight: bold;">Error Details (First 25 chars):</td>
+          <td>Error details first 25 chars...</td>
+        </tr>
+      </table>
+      <br/>
+      <p style="font-size:16px; line-height:18px; color:#0A2134; text-align:center;">
+        2025 Sify Technologies Limited. All Rights Reserved.
+      </p>
+      <br/>
+    </div>
+  </body>
+</html>

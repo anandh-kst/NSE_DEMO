@@ -1,0 +1,1092 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+  <title>Purchase Order</title>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="stylesheet" href="https://maxcdn.bootstrapcdn.com/bootstrap/3.4.1/css/bootstrap.min.css">
+  <script src="https://ajax.googleapis.com/ajax/libs/jquery/3.4.1/jquery.min.js"></script>
+  <script src="https://maxcdn.bootstrapcdn.com/bootstrap/3.4.1/js/bootstrap.min.js"></script>
+
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    @page {
+      size: A4;
+      margin: 0;
+    }
+
+    html {
+      -webkit-print-color-adjust: exact;
+    }
+
+    .container {
+      page-break-after: always !important;
+
+      width: 595pt !important;
+      /* to centre page on screen*/
+      margin-left: auto;
+      margin-right: auto;
+    }
+    .container2 {
+      width: 595pt !important;
+      /* to centre page on screen*/
+      margin-left: auto;
+      margin-right: auto;
+    }
+
+    body {
+      font-size: 8pt;
+    }
+
+    body ul {
+      list-style: none;
+      padding: 0pt;
+      margin-bottom: 0pt;
+
+    }
+
+    body ol {
+      padding: 0pt;
+      margin-bottom: 0pt;
+      margin-left: 9pt;
+      line-height: 15pt;
+    }
+
+    body ol span {
+      color: #0045AC;
+      cursor: poi;
+    }
+
+    .text-center {
+      text-align: center !important;
+    }
+
+    .flex {
+      display: flex;
+      justify-content: space-around;
+    }
+
+    .flex2 {
+      display: flex;
+    }
+
+    .flex3 {
+      display: flex;
+      justify-content: space-between;
+    }
+
+    .logo {
+      text-align: right;
+    }
+
+    .logo svg {
+      width: 55pt;
+    }
+
+    .vl {
+      border-left: 1pt solid #CBD0D2;
+      height: auto;
+    }
+
+    .main-heading {
+      margin-bottom: 30pt;
+    }
+
+    .main-heading h1 {
+      color: #0E3346;
+      text-align: center;
+      font-size: 18pt;
+      font-weight: 600;
+      margin: 0pt;
+    }
+
+    .main-heading2 h1 {
+      color: #0E3346;
+      font-size: 10pt;
+      font-weight: 600;
+      margin-bottom: 0pt;
+    }
+
+    .main-heading2 {
+      margin-bottom: 13pt;
+    }
+
+
+
+    .sub-heading {
+      color: var(--black-1, #1E2122);
+      font-style: normal;
+      font-weight: 600;
+      line-height: normal;
+    }
+
+    .sub-heading2 h1 {
+      color: var(--primary, #0E3346);
+      font-style: normal;
+      font-weight: 600;
+      line-height: normal;
+      font-size: 10pt;
+
+    }
+
+    .address {
+      padding: 0pt;
+    }
+
+    .contact {
+      border-radius: 6pt;
+
+    }
+
+    .contact svg {
+      margin-bottom: -3pt;
+    }
+
+    .main-content {
+      padding: 33pt;
+    }
+
+    .sub-content p {
+      margin-bottom: 10px;
+    }
+
+    .top-address-details {
+      margin-bottom: 50px;
+    }
+
+    /* ************** TABLE ************ */
+    table {
+      margin-bottom: 35pt;
+    }
+
+    table,
+    th,
+    td {
+      border: none;
+      border-collapse: collapse;
+    }
+
+    table tr th {
+      background: rgba(14, 51, 70, 0.70) !important;
+      color: #fff;
+    }
+
+    thead tr th {
+      padding: 14pt 5pt !important;
+    }
+
+    tbody tr td {
+      padding: 14pt 5pt !important;
+    }
+
+    .table-2 thead tr th {
+      padding: 14pt 7pt !important;
+    }
+
+    .table-2 tbody tr td {
+      padding: 14pt 5pt !important;
+    }
+
+    /* ************** TABLE ************ */
+
+    .bottom-address {
+      background: #F7F9FA;
+      padding: 20pt;
+    }
+
+    .bottom-content {
+      padding: 16pt;
+    }
+
+    .sub-text h1 {
+      color: var(--black-1, #1E2122);
+      font-size: 8pt;
+      font-style: normal;
+      font-weight: 600;
+      line-height: normal;
+      margin: 0pt;
+      margin-top: 6pt;
+    }
+
+
+
+    .Date-time p {
+      margin-bottom: 4pt;
+    }
+
+    .text-right {
+      text-align: right;
+      white-space: nowrap;
+    }
+
+    .text-right1 {
+      text-align: right;
+      white-space: nowrap;
+      font-weight: bold !important;
+    }
+
+
+    .sign {
+      margin-bottom: 60pt;
+    }
+
+    .footer {
+      position: absolute;
+      bottom: 0pt !important;
+      width: 100%;
+    }
+
+    .container {
+      position: relative;
+    }
+
+    .customer {
+      margin-bottom: 10px;
+    }
+
+    .company-name {
+      margin-bottom: 10px !important;
+    }
+
+    .terms-conditions {
+      margin-bottom: 60px;
+    }
+
+    .signature {
+      margin-bottom: 0px;
+    }
+
+    .signature_doc {
+      display: none;
+    }
+
+
+
+    /* *********************************************** CAF *************************************/
+    .page-1 {
+      width: 700px !important;
+      /* to centre page on screen*/
+      margin-left: auto;
+      margin-right: auto;
+    }
+
+    .page-2 {
+      width: 695px !important;
+      /* to centre page on screen*/
+      margin-left: auto;
+      margin-right: auto;
+    }
+
+    .footer1 {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      width: 100%;
+      background-color: #f8f8f8;
+      padding: 10px;
+      text-align: center;
+    }
+
+
+    input {
+      height: 10px;
+      width: 10px;
+    }
+
+    .top-logo {
+      text-align: end;
+      margin-bottom: 12px;
+      margin-top: 16px;
+    }
+
+    body {
+      font-size: 7px;
+    }
+
+    .top-heading {
+      background-color: #566e7b;
+      color: #fff;
+      padding: 5px;
+      margin-bottom: 10px;
+      text-align: left;
+    }
+
+    .top-heading h1 {
+      font-size: 8.5px;
+      margin: 0px;
+    }
+
+    .po-content {
+      margin-left: 11px;
+      line-height: 2;
+
+    }
+
+
+    .top-card {
+      border-radius: 6px;
+      background: #F7F9FA;
+      padding: 12px 20px;
+    }
+
+    .po-details p {
+      margin-bottom: 2px;
+    }
+
+    .po-details {
+      text-align: end;
+      padding: 0px;
+    }
+
+    .top-content {
+      padding: 0px;
+      list-style: none;
+    }
+
+    .top-content p {
+      margin-top: 10px;
+    }
+
+    .top-content ul {
+      padding: 0px;
+      list-style: none;
+      margin-bottom: 0px;
+
+    }
+
+    .flex {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+    }
+
+    .flex2 {
+      display: flex;
+      align-items: center;
+    }
+
+    .flex3 {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+    }
+
+    /* **************** PO *************** */
+    .po-table tbody tr td:nth-child(4) {
+      text-align: right;
+    }
+
+    .po-table tbody {
+      background: #F7F9FA;
+    }
+
+    .po-table tbody tr td:nth-child(5) {
+      text-align: right;
+    }
+
+    .po-table tbody tr td:nth-child(6) {
+      text-align: right;
+    }
+
+    .po-table thead tr th:nth-child(4) {
+      text-align: right;
+    }
+
+    .po-table thead tr th:nth-child(5) {
+      text-align: right;
+    }
+
+    .po-table thead tr th:nth-child(6) {
+      text-align: right;
+    }
+
+    .po table thead tr {
+      background: rgba(14, 51, 70, 0.70) !important;
+      color: #fff;
+    }
+
+    body ul {
+      list-style: none;
+      padding: 0px;
+      margin-bottom: 0px;
+
+    }
+
+
+    .main-heading h1 {
+      color: #0E3346;
+      text-align: center;
+      font-size: 16px;
+      font-weight: 600;
+      margin: 0px;
+    }
+
+    .main-heading2 h1 {
+      color: #0E3346;
+      font-size: 10px;
+      font-weight: 600;
+      margin-bottom: 0px;
+    }
+
+    .main-heading2 p {
+      margin-bottom: 5px;
+    }
+
+    .sub-heading {
+      color: var(--black-1, #1E2122);
+      font-style: normal;
+      font-weight: 600;
+      line-height: normal;
+      margin-bottom: 2px;
+
+    }
+
+    .sub-heading span {
+      font-weight: 400;
+    }
+
+    .sub-heading2 h1 {
+      color: var(--primary, #0E3346);
+      font-style: normal;
+      font-weight: 600;
+      line-height: normal;
+      font-size: 10px;
+
+    }
+
+    .address {
+      padding: 0px;
+    }
+
+    .contact svg {
+      margin-bottom: -3px;
+    }
+
+    /* ************** TABLE ************ */
+    .po table thead tr th {
+      padding: 14px 20px !important;
+
+    }
+
+    .po table tbody tr td {
+      padding: 10px 20px !important;
+
+    }
+
+    .po table thead tr {
+      border-top: 1px solid #ddd;
+    }
+
+    /* ************** TABLE ************ */
+    /* ************** TABLE ************ */
+    .charge-description thead tr th {
+      color: #fff !important;
+    }
+
+    .charge-description table tr th {
+      background: #57717e !important;
+      /* Background color */
+      color: #fff !important;
+      /* Force text color to white */
+      border: 1px solid #fff !important;
+      /* White border */
+    }
+
+    .charge-description thead tr th {
+      padding: 8px 20px !important;
+    }
+
+    .charge-description thead tr th:first-child {
+      border-top-left-radius: 5px;
+      border-bottom-left-radius: 5px;
+    }
+
+    .charge-description thead tr th:last-child {
+      border-top-right-radius: 5px;
+      border-bottom-right-radius: 5px;
+    }
+
+    
+
+    .charge-description tbody tr td:nth-child(2) {
+      text-align: right;
+    }
+
+    .charge-description tbody tr td:nth-child(3) {
+      text-align: right;
+    }
+
+    .charge-description thead tr th:nth-child(2) {
+      text-align: right;
+    }
+
+    .charge-description thead tr th:nth-child(3) {
+      text-align: right;
+    }
+
+    .charge-description tbody tr:last-child {
+      border-top: 1.5px solid #dddddd;
+    }
+
+    .charge-description tbody tr:last-child td {
+      font-size: 10px;
+      font-weight: 500;
+    }
+
+    .charge-description .table-2 thead tr th {
+      padding: 14px 7px !important;
+    }
+
+    .charge-description .table-2 tbody tr td {
+      padding: 14px 5px !important;
+    }
+
+    .charge-description {
+      border-radius: 6px;
+      background: #F7F9FA;
+      padding: 20px;
+      margin-bottom: 20px;
+    }
+
+    .charge-description .heading {
+      font-size: 8px;
+      font-weight: 500;
+      margin-bottom: 7px;
+    }
+
+    /* ************** TABLE ************ */
+    .type-order table tbody tr td {
+      border: none !important;
+    }
+
+    .type-order tbody tr td input {
+      margin: 0px !important;
+    }
+
+    /* ************** TABLE ************ */
+
+    table,
+    th,
+    td {
+
+      border-top: 0px !important;
+      border-collapse: collapse;
+    }
+
+    /* table tr{
+        border-bottom: 1px solid black;
+      } */
+    thead tr th {
+      padding: 14px 20px !important;
+    }
+
+    tbody tr td svg {
+      width: 10px;
+
+    }
+
+    tbody tr td label {
+      margin-bottom: 0px;
+      font-weight: normal;
+      margin-left: 3px;
+    }
+
+    tbody tr td {
+      padding: 4px 3px 4px 3px !important;
+      vertical-align: middle !important;
+
+    }
+
+    .border-bottom {
+      border-bottom: 1px solid #000000 !important;
+    }
+
+    .table-2 thead tr th {
+      padding: 14px 2px !important;
+      text-align: center;
+    }
+
+    .table-2 tbody tr td {
+      padding: 14px 5px !important;
+      text-align: center;
+    }
+
+    td p {
+      margin-bottom: 0px;
+    }
+
+    input[type="checkbox"] {
+      vertical-align: top;
+    }
+
+    /* ************** TABLE ************ */
+    /* ************** TABLE 2 ************ */
+    .contact table thead {
+      border-top: 1px solid #000000;
+    }
+
+    .contact table thead tr th {
+      border-bottom-width: 1px;
+    }
+
+    .contact table tbody td {
+      border-left: 1px solid #000000;
+      border-right: 1px solid #000000;
+    }
+
+    .contact table tbody td {
+      border-bottom: none;
+      padding: 4px 10px !important;
+    }
+
+    .contact table tbody tr:last-child {
+      border-bottom: 1px solid #000000 !important;
+    }
+
+    .contact table tbody th {
+      border: 1px solid #000000 !important;
+    }
+
+    .contact table thead tr th {
+      border: 1px solid #000000 !important;
+    }
+
+    .contact thead tr th {
+      padding: 7px !important;
+    }
+
+    /* ************** TABLE 2 ************ */
+    .billing ul {
+      list-style: none;
+      margin-bottom: 0px;
+    }
+
+    .billing .right {
+      margin-left: 5px;
+    }
+
+    .site-network table tbody {
+      border: 1px solid #000000 !important;
+    }
+
+    .site-network table tbody tr td {
+      border: 1px solid #000000 !important;
+      padding: 4px 10px !important;
+      width: 50%;
+
+    }
+
+    .specify-currency {
+      margin-bottom: 16px;
+    }
+
+    .special-comment {
+      display: flex;
+      align-items: flex-end;
+    }
+
+    .special-comment hr {
+      margin: 0px;
+      border-width: 1px;
+      border: 0.5px solid #000000;
+    }
+
+    /* ********************** TERMS AND CONDITION   ***************** */
+    .content ol {
+      list-style-type: none;
+      counter-reset: item;
+      margin: 0;
+      padding: 0;
+    }
+
+    .content li {
+      display: table;
+      counter-increment: item;
+      margin-bottom: 0.6em;
+    }
+
+    .content li:before {
+      content: counters(item, ".") ". ";
+      display: table-cell;
+      padding-right: 0.6em;
+    }
+
+    .content li li {
+      margin: 0;
+    }
+
+    .content li li:before {
+      content: counters(item, ".") " ";
+    }
+
+
+    .terms-conditions .heading {
+      font-weight: 600;
+      margin-bottom: 6px;
+    }
+
+    .special-notes {
+      margin-bottom: 40px;
+    }
+
+    .padding td {
+      padding: 4px 0px !important;
+    }
+
+    .terms-conditions p {
+      margin-bottom: 4px !important;
+    }
+
+    .terms-conditions .content {
+      line-height: 1.7;
+    }
+
+    /* new changes  */
+    .main-heading {
+      margin-bottom: 20px;
+      margin-top: 30px;
+    }
+
+    .flex-po {
+      display: flex;
+      justify-content: space-between;
+    }
+
+    /* *********************************************** CAF *************************************/
+    .address-detail table tbody tr {
+      border-bottom: 0.5px solid grey;
+    }
+
+    .thead_colour table tr th {
+      background: #57717e !important;
+      /* Background color */
+      color: #fff !important;
+      /* Force text color to white */
+      border: 1px solid #fff !important;
+      /* White border */
+    }
+  </style>
+</head>
+
+<body style="display:block; clear:both; page-break-after:always;">
+  <!-- ***************** PAGE 1 ************************************************** -->
+  <div class="container page-1">
+
+    <div class="main-content">
+      <div class="top-header">
+
+      </div>
+      <div class="main-heading">
+        <h1>Purchase Order</h1>
+
+      </div>
+      <div class="top-address-details">
+        <div class="flex3">
+          <div class="address">
+            <p class="sub-heading">To</p>
+            <ul>
+              <li>Sify Digital Services Limited,</li>
+              <li>2nd floor Tidel Park, </li>
+              <li>NO.4 Rajiv Gandhi Salai, </li>
+              <li>Tharamani,Chennai-600113</li>
+            </ul>
+          </div>
+          <div>
+            <ul>
+              <li>
+                {{!-- <span class="sub-heading">Date:</span> {{now "date"}} --}}
+                <span class="sub-heading">Date:</span> {{poDate}}
+
+              </li>
+              <li>
+                <span class="sub-heading">PO Number: </span>{{poDeatils.poReferenceNo}}
+              </li>
+            </ul>
+          </div>
+        </div>
+      </div>
+
+      <div class="thead_colour">
+        <table class="table table-bordered" style="width:100%">
+          <col width="20%">
+          <col width="40%">
+          <col width="20%">
+          <col width="20%">
+          <thead>
+            <tr style="color: #fff !important; background-color: #57717e !important;">
+              <th scope="col">
+                <span style="color: #fff !important;">Entity</span>
+              </th>
+              <th scope="col">
+                <span style="color: #fff !important;">Account Name</span>
+              </th>
+              <th scope="col">
+                <span style="color: #fff !important;">Customer Code</span>
+              </th>
+              <th scope="col">
+                <span style="color: #fff !important;">Virtual Account</span>
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+
+            <!--************************************ S.no 1 ************************************************************************************************  -->
+            {{!-- <tr>
+              <td>
+                Sify Technologies Limited
+              </td>
+              <td>
+                Beneficiary-Sify Technologies Ltd., Bank Name-HDFC Bank Ltd., Bank Branch-R. K. Salai, Chennai, Account
+                Type-Cash Credit, IFSC Code-HDFC0000004
+              </td>
+              <td>
+                {{ebsAccountNo}}
+              </td>
+              <td>
+                SIFYTECH{{ebsAccountNo}}
+              </td>
+            </tr> --}}
+
+
+            <tr>
+              <td>
+                Sify Digital Services Limited
+              </td>
+              <td>
+                Beneficiary-Sify Digital Services Ltd., Bank Name-HDFC Bank Ltd., Bank Branch-R. K. Salai, Chennai
+                Account Type-Current, IFSC Code-HDFC0001097
+              </td>
+              <td>
+                {{ebsAccountNo}}
+              </td>
+              <td>
+                SIFYDIGI{{ebsAccountNo}}
+              </td>
+
+          </tbody>
+        </table>
+      </div>
+
+      <div class="sub-content">
+        <p>We are pleased to place the order for P2P for the below link details.</p>
+      </div>
+      <!-- ******** TABLE ********* -->
+      <div class="thead_colour">
+        <table class="table table-bordered" style="width:100%">
+          <colgroup>
+            <col width="20%">
+            <col width="5%">
+            <col width="45%">
+            <col width="15%">
+            <col width="10%">
+            <col width="5%">
+          </colgroup>
+          <thead>
+            <tr>
+              {{!-- <th scope="col">
+                <span style="color: #fff !important;">S.No</span>
+              </th> --}}
+              <th scope="col">
+                <span style="color: #fff !important;">Company</span>
+              </th>
+              <th scope="col">
+                <span style="color: #fff !important;">Items</span>
+              </th>
+              <th scope="col">
+                <span style="color: #fff !important;">Description</span>
+              </th>
+              <th scope="col">
+                <span style="color: #fff !important;">Charges Type</span>
+              </th>
+              <th scope="col" class="text-right">
+                <span style="color: #fff !important;">OTC</span>
+              </th>
+              <th scope="col" class="text-right">
+                <span style="color: #fff !important;">ARC</span>
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+
+            <!--************************************ S.no 1 ************************************************************************************************  -->
+            {{#each pairDetails}}
+            <tr>
+              {{!-- <td rowspan="2" class="text-center">
+                {{incSerial}}
+              </td> --}}
+              <td rowspan="2">
+                Sify Digital Services Limited
+              </td>
+            </tr>
+
+            <td>
+              {{displayPairType type}}
+            </td>
+            <td>
+              {{proposedDetails.router_type}}; <br />
+              {{!-- Point A LINK ID - {{currentDetails.pointALinkId}},Point B LINK ID - {{currentDetails.pointBLinkId}},
+              Managed NOC LINK ID - {{proposedDetails.managedNoc_linkId}}; --}}
+              {{#if proposedDetails.sacId}}SAC ID - {{proposedDetails.sacId}},{{/if}}
+              {{#if proposedDetails.tmcode}}TM CODE - {{proposedDetails.tmcode}},{{/if}}
+              {{#if proposedDetails.scenario}}SCENARIO - {{proposedDetails.scenario}},{{/if}}
+              {{#if proposedDetails.tapIp}}TAP IP - {{proposedDetails.tapIp}};{{/if}}
+            </td>
+            <td rowspan="2">
+              Installation Charges<br>
+              Router Charges
+            </td>
+            <td class="text-right" rowspan="2">
+              ₹ {{pricingDetails.install}}<br>
+              ₹ {{pricingDetails.router}}
+            </td>
+            <td class="text-right">
+              ₹ 0 {{pricingDetails.arc}}
+            </td>
+            </tr>
+            <tr>
+              {{!-- <td><!-- Additional details if needed --></td> --}}
+            </tr>
+            {{/each}}
+            <!--************************************ Grand Total Row ************************************************************************************************  -->
+            <tr>
+              <td class="text-right1" colspan="4">Grand Total</td>
+              <td class="text-right1">₹ {{totalPrice}}.00</td>
+              <td class="text-right1">₹ 0 {{totalarc}}</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <table class="table table-bordered">
+        <thead>
+          <tr>
+            <th scope="col" style="color: #fff !important; background-color: #57717e !important;">Items</th>
+            <th scope="col" style="color: #fff !important;background-color: #57717e !important;">Shipping Address</th>
+            <th scope="col" style="color: #fff !important;background-color: #57717e !important;">Billing Address</th>
+          </tr>
+        </thead>
+        <tbody>
+          {{#each pairDetails}}
+          <tr>
+            <td scope="row" width="13%" class="text-center">
+              {{displayPairType type}}
+            </td>
+            <td scope="row" width="30%">
+              {{shippingAddress}} <!-- Now inside each pairDetails item -->
+            </td>
+            <td scope="row" width="30%">
+              {{billingAddress}} <!-- Now inside each pairDetails item -->
+            </td>
+          </tr>
+          {{/each}}
+        </tbody>
+      </table>
+      {{!-- {{#if pairDetails.length}} <!-- Check if array is non-empty -->
+      {{#if pairDetails.[0].proposedDetails.pointA.firstLineofAdddress}} --}}
+
+    </div>
+
+  </div>
+  <!-- ***************** PAGE 2 ************************************************** -->
+  <div class="container2 page-1">
+
+
+    <div class="main-content summary-net">
+      <!-- ******** TERMS AND CONDITION ********* -->
+      <div class="main-heading2">
+        {{!-- <h1>Sify Technologies Limited - Terms and conditions</h1> --}}
+      </div>
+      <div class="terms-conditions">
+        <div class="content">
+          <ol>
+            {{#each termsAndCondition}}
+            <li>{{this}}</li>
+            {{/each}}
+          </ol>
+          <div class="main-heading2">
+            <h1>Sify Digital Services Limited - Terms and conditions</h1>
+          </div>
+          <ol>
+            <li>Taxes:As per applicable GST for Product & Services.</li>
+            <li>Router will be allocated/dispatched only after receiving payment from Member in Virtual account number
+              of Sify Digital Services.Please contact Sify Onsite team for virtual account number before releasing
+              purchase order& payment.</li>
+            <li>Warranty Terms:Router will be covered under 3 years warranty.</li>
+            <li>4th & 5th-2 years AMC will be charged extra as per applicable OEMAMC rates after completion of 3 years
+              warranty,Incase link is operational in the system, the AMC for 2 years will be autorenewed.</li>
+            <li>Last-mile Managed Service charges stated above are one-year recurring charges and shall be charged
+              yearly inadvance.Incase of Member link shifting including router
+              re-installation,member will be billed when actual event takes place as one-time charges.</li>
+            <li>Scope:One-time Installation,configuration,and management of Cisco Router</li>
+            <li>Router delivery: 8 weeks from the date of payment & purchase order to Sify Digital</li>
+            <li>Member Disconnection: There will be no refund to the member's account if the member decides to
+              disconnect or surrender the link after delivery/commissioning of router.</li>
+          </ol>
+        </div>
+      </div>
+
+      <div class="main-heading2 ">
+        <h1 class="company-name">{{companyName}}</h1>
+        <div class="sub-heading signature">
+          <p>Signature: <span style="color: white;">/sn1/</span></p>
+        </div>
+      </div>
+      {{!-- <div class="Date-time">
+        <div class="customer sub-heading">
+          {{companyName}}
+        </div>
+        <div>
+          <p> <span class="sub-heading">Date: </span> {{now "date"}}</p>
+        </div>
+        <div>
+          <p> <span class="sub-heading">Time: </span> {{now "time"}}</p>
+        </div>
+      </div> --}}
+      <!-- ******** TERMS AND CONDITION ********* -->
+    </div>
+    {{!-- <div class="bottom-content footer">
+      <div class="flex2">
+        <div>
+
+        </div>
+        <div>
+          <!-- <span>2</span> -->
+          <div>
+
+          </div>
+        </div>
+      </div>
+
+    </div> --}}
+  </div>
+
+ 
+  <div class="footer1">
+      <div {{!-- class="flex2" --}}>
+       {{!--  <span> <svg width="8" height="8" viewBox="0 0 8 8" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <g clip-path="url(#clip0_74_5329)">
+              <path
+                d="M4 0.75C3.35721 0.75 2.72886 0.940609 2.1944 1.29772C1.65994 1.65484 1.24338 2.16242 0.997393 2.75628C0.751408 3.35014 0.687047 4.00361 0.812449 4.63404C0.937851 5.26448 1.24738 5.84358 1.7019 6.2981C2.15643 6.75262 2.73552 7.06215 3.36596 7.18755C3.9964 7.31295 4.64986 7.24859 5.24372 7.00261C5.83758 6.75662 6.34516 6.34006 6.70228 5.8056C7.05939 5.27114 7.25 4.64279 7.25 4C7.24909 3.13833 6.90639 2.3122 6.29709 1.70291C5.6878 1.09361 4.86168 0.75091 4 0.75ZM4 6.75C3.4561 6.75 2.92442 6.58872 2.47218 6.28654C2.01995 5.98437 1.66747 5.55488 1.45933 5.05238C1.25119 4.54988 1.19673 3.99695 1.30284 3.4635C1.40895 2.93005 1.67086 2.44005 2.05546 2.05546C2.44005 1.67086 2.93006 1.40895 3.4635 1.30284C3.99695 1.19673 4.54988 1.25119 5.05238 1.45933C5.55488 1.66747 5.98437 2.01995 6.28654 2.47218C6.58872 2.92442 6.75 3.4561 6.75 4C6.74917 4.72909 6.45918 5.42808 5.94363 5.94363C5.42809 6.45918 4.72909 6.74917 4 6.75ZM3 4C3 4.20988 3.06604 4.41444 3.18876 4.58471C3.31148 4.75498 3.48466 4.88231 3.68377 4.94868C3.88289 5.01505 4.09783 5.01709 4.29817 4.95451C4.4985 4.89193 4.67407 4.76791 4.8 4.6C4.83983 4.54696 4.89909 4.51191 4.96476 4.50256C5.03042 4.49321 5.09711 4.51033 5.15016 4.55016C5.2032 4.58998 5.23825 4.64924 5.2476 4.71491C5.25695 4.78058 5.23983 4.84727 5.2 4.90031C5.01106 5.1521 4.7477 5.33806 4.44721 5.43186C4.14672 5.52566 3.82433 5.52255 3.52571 5.42296C3.22709 5.32338 2.96736 5.13237 2.78332 4.87699C2.59927 4.6216 2.50024 4.31479 2.50024 4C2.50024 3.68521 2.59927 3.3784 2.78332 3.12301C2.96736 2.86763 3.22709 2.67662 3.52571 2.57704C3.82433 2.47745 4.14672 2.47434 4.44721 2.56814C4.7477 2.66194 5.01106 2.8479 5.2 3.09969C5.21972 3.12595 5.23407 3.15584 5.24224 3.18765C5.25041 3.21947 5.25223 3.25257 5.2476 3.28509C5.24297 3.3176 5.23198 3.34889 5.21526 3.37716C5.19855 3.40543 5.17642 3.43012 5.15016 3.44984C5.12389 3.46956 5.094 3.48392 5.06219 3.49208C5.03038 3.50025 4.99727 3.50207 4.96476 3.49744C4.93224 3.49281 4.90096 3.48183 4.87269 3.46511C4.84442 3.44839 4.81972 3.42626 4.8 3.4C4.67407 3.23209 4.4985 3.10807 4.29817 3.04549C4.09783 2.98291 3.88289 2.98495 3.68377 3.05132C3.48466 3.11769 3.31148 3.24502 3.18876 3.41529C3.06604 3.58556 3 3.79012 3 4Z"
+                fill="#1E2122" />
+            </g>
+            <defs>
+              <clipPath id="clip0_74_5329">
+                <rect width="8" height="8" fill="white" />
+              </clipPath>
+            </defs>
+          </svg>
+          {{currentYear}} Sify Technologies Limited. All Rights Reserved.</span> --}}
+         <span> 
+          © {{currentYear}} Sify Digital Services Limited. All Rights Reserved.</span>
+      </div>
+    </div>
+  <!-- *********************** Rough work ********************* -->
+</body>
+
+
+</html>

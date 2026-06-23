@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+  <title>No Declaration Form</title>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="stylesheet" href="https://maxcdn.bootstrapcdn.com/bootstrap/3.4.1/css/bootstrap.min.css">
+  <script src="https://ajax.googleapis.com/ajax/libs/jquery/3.4.1/jquery.min.js"></script>
+  <script src="https://maxcdn.bootstrapcdn.com/bootstrap/3.4.1/js/bootstrap.min.js"></script>
+    <style>
+       html {
+      -webkit-print-color-adjust: exact;
+    }
+      .container{
+        height: 842px !important;
+        width: 595px !important;
+        /* to centre page on screen*/
+        margin-left: auto;
+        margin-right: auto;
+    }
+    .content{
+      padding: 0px 32px ;
+    }
+    p{
+      line-height: 1.7;
+      
+    }
+    .sub-text p{
+font-weight: 600;
+    }
+    .sub-text{
+      margin-top:20px;
+    }
+    .address h1{
+      font-size: 8px;
+      font-weight: 600;
+      margin-top: 0px;
+      margin-bottom: 3px;
+    }
+    .date span{
+      font-weight: 600;
+    }
+    .address{
+      display: flex;
+      justify-content: space-between;
+    }
+    .address ul{
+      list-style: none;
+      padding: 0px;
+    }
+    body{
+      font-size: 8px;
+    }
+    .header
+    {
+      background-color:#0E3346;
+      text-align: right;
+      padding: 10px 15px;
+    }
+    .main-heading{
+    margin-bottom: 20px;
+    margin-top: 20px;
+}
+.main-heading   h1{
+color: #0E3346;
+text-align: center;
+font-size: 10px;
+font-weight: 600;
+margin: 0px;
+}
+.signature h1{
+font-size: 8px;
+font-weight: 500;
+margin-bottom: 5px;
+}
+.signature p{
+font-size: 8px;
+font-weight: 500;
+}
+.bottom-content{
+  margin-top: 39px;
+}
+.footer{
+  position: absolute;
+    bottom: 0px !important;
+    width: 100%;
+}
+.container{
+  position: relative;
+}
+.flex2 {
+    display: flex;
+    justify-content: space-between;
+}
+.footer-content{
+  background: #F7F9FA;
+    padding: 16px;
+}
+  </style>
+</head>
+
+<body>
+  <div class="containers">
+    {{!-- <div class="header">
+      <svg width="55" height="29" viewBox="0 0 55 29" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <g clip-path="url(#clip0_310_37)">
+          <path
+            d="M41.3269 25.2736C39.9736 28.7547 37.6642 28.9598 35.5633 28.9961C35.1009 29.0069 34.6277 28.9879 34.1314 28.9879V25.6756C34.8385 25.71 35.5472 25.6617 36.2431 25.5318C38.2129 25.0746 38.7154 23.9243 38.3095 22.1622C38.254 21.9249 38.1857 21.6743 38.1076 21.4037C37.9056 20.7336 37.6272 19.9618 37.2773 19.0984L33.7918 10.481C33.736 10.2347 33.5872 10.0192 33.3762 9.87908C33.1653 9.73894 32.9083 9.68488 32.6584 9.72808H28.709V22.6936H24.9502V9.72962H21.7031V6.64078H24.9636C24.9549 4.87641 25.5759 3.16631 26.7161 1.81546C27.243 1.2227 27.8946 0.752784 28.6246 0.439134C29.3547 0.125484 30.1451 -0.0242038 30.9398 0.000718683C32.0502 0.0383417 33.1494 0.235067 34.2034 0.58483L33.0946 3.43327C32.4843 3.20664 31.8438 3.07066 31.1936 3.02971C30.8403 3.03128 30.4923 3.1149 30.1772 3.27393C29.8621 3.43297 29.5886 3.66301 29.3785 3.94578C28.8718 4.5835 28.6077 5.37897 28.633 6.1917C28.633 6.34003 28.6381 6.49245 28.6499 6.64078H34.7295C35.1226 6.59691 35.5192 6.68566 35.8557 6.89284C36.1922 7.10002 36.4491 7.41363 36.5852 7.78343L40.5321 17.7323L43.3918 9.7153H40.8229V6.64078H48.3919C46.0347 12.8507 42.6802 21.7955 41.3269 25.2736Z"
+            fill="#B9D300" />
+          <path d="M15.4663 22.6955V9.71617H12.8594V6.64062H19.2749V22.695L15.4663 22.6955Z" fill="#B9D300" />
+          <path
+            d="M0.0609346 21.6619L1.40241 18.68C2.47718 19.5528 3.82408 20.0251 5.21105 20.0155C6.67583 20.0155 7.41156 19.4922 7.41156 18.4544C7.41923 18.1712 7.36371 17.8899 7.24902 17.6307C7.13432 17.3715 6.9633 17.1408 6.74828 16.9553C5.96 16.3758 5.09298 15.9108 4.17322 15.5743C1.39059 14.4289 -0.000718851 12.8206 -0.000718851 10.7495C-0.0266491 10.119 0.105961 9.49199 0.385079 8.92544C0.664198 8.35889 1.08099 7.87069 1.59765 7.50512C2.79625 6.68938 4.228 6.28204 5.67859 6.34405C7.3213 6.3368 8.94195 6.72068 10.4054 7.46369L9.32128 10.374C8.34062 9.62472 7.1211 9.25327 5.88718 9.32804C4.57088 9.32804 3.91307 9.84549 3.91376 10.8804C3.92478 11.1038 3.98946 11.3213 4.10237 11.5147C4.21528 11.7081 4.37312 11.8717 4.56266 11.9918C5.43011 12.54 6.35944 12.9845 7.33142 13.3161C8.51073 13.7121 9.56489 14.4095 10.3884 15.3385C11.0216 16.1558 11.3519 17.1658 11.3235 18.1976C11.3512 18.8736 11.2143 19.5462 10.9245 20.158C10.6346 20.7699 10.2004 21.3029 9.65883 21.7115C8.54856 22.5667 7.04473 22.9959 5.1309 22.9959C4.26327 23.0194 3.39625 22.9303 2.55173 22.7309C1.68578 22.4634 0.850826 22.1051 0.0609346 21.6619Z"
+            fill="#B9D300" />
+          <path fill-rule="evenodd" clip-rule="evenodd" d="M50.624 4.41488H54.9994V0.0585938H50.624V4.41488Z"
+            fill="#B9D300" />
+        </g>
+        <defs>
+          <clipPath id="clip0_310_37">
+            <rect width="55" height="29" fill="white" />
+          </clipPath>
+        </defs>
+      </svg>
+    </div> --}}
+    <div class="content">
+      <div class="main-heading">
+        <h1>GST - No Declaration Form</h1>
+      </div>
+      <div class="address">
+        <div>
+          {{!-- <h1>
+            To
+          </h1>
+          <ul>
+            <li> Sify Technologies Limited </li>
+            <li>Tidel Park, 2nd floor, </li>
+            <li>NO.4, Rajiv Gandhi Salai,</li>
+            <li>Taramani, </li>
+            <li>Chennai-600113. </li>
+
+          </ul> --}}
+        </div>
+        <div class="date">
+          <p><span>Date:</span> {{now}}</p>
+        </div>
+      </div>
+      <div class="sub-text">
+        <p>Sub: Declaration for GST Certification</p>
+      </div>
+      <div class="main-content">
+        <p style="font-weight: 600;margin-bottom: 6pt;">To Whom It May Concern:</p>
+        <p style="margin-top: 6pt; margin-bottom: 5pt;">This is to certify that {{companyName}} has "Not applied for
+          GST" in the state of {{newConnectionB.state}}</p>
+        <p>
+          We declare that the our company will not claim input credit for the above mentioned state and also
+          inform Sify Technologies Ltd if we apply for this state in future.
+        </p>
+      </div>
+      <div class="bottom-content">
+        <div class="signature">
+          <h1>{{companyName}}</h1>
+          
+          <p>/sn1/</p>
+          <p style="margin-top: 10pt;">Signature</p>
+        </div>
+      </div>
+
+    </div>
+  <div class="footer-content footer">
+    <div class="flex2">
+      <div>
+       <span> <svg width="8" height="8" viewBox="0 0 8 8" fill="none" xmlns="http://www.w3.org/2000/svg">
+         <g clip-path="url(#clip0_74_5329)">
+         <path d="M4 0.75C3.35721 0.75 2.72886 0.940609 2.1944 1.29772C1.65994 1.65484 1.24338 2.16242 0.997393 2.75628C0.751408 3.35014 0.687047 4.00361 0.812449 4.63404C0.937851 5.26448 1.24738 5.84358 1.7019 6.2981C2.15643 6.75262 2.73552 7.06215 3.36596 7.18755C3.9964 7.31295 4.64986 7.24859 5.24372 7.00261C5.83758 6.75662 6.34516 6.34006 6.70228 5.8056C7.05939 5.27114 7.25 4.64279 7.25 4C7.24909 3.13833 6.90639 2.3122 6.29709 1.70291C5.6878 1.09361 4.86168 0.75091 4 0.75ZM4 6.75C3.4561 6.75 2.92442 6.58872 2.47218 6.28654C2.01995 5.98437 1.66747 5.55488 1.45933 5.05238C1.25119 4.54988 1.19673 3.99695 1.30284 3.4635C1.40895 2.93005 1.67086 2.44005 2.05546 2.05546C2.44005 1.67086 2.93006 1.40895 3.4635 1.30284C3.99695 1.19673 4.54988 1.25119 5.05238 1.45933C5.55488 1.66747 5.98437 2.01995 6.28654 2.47218C6.58872 2.92442 6.75 3.4561 6.75 4C6.74917 4.72909 6.45918 5.42808 5.94363 5.94363C5.42809 6.45918 4.72909 6.74917 4 6.75ZM3 4C3 4.20988 3.06604 4.41444 3.18876 4.58471C3.31148 4.75498 3.48466 4.88231 3.68377 4.94868C3.88289 5.01505 4.09783 5.01709 4.29817 4.95451C4.4985 4.89193 4.67407 4.76791 4.8 4.6C4.83983 4.54696 4.89909 4.51191 4.96476 4.50256C5.03042 4.49321 5.09711 4.51033 5.15016 4.55016C5.2032 4.58998 5.23825 4.64924 5.2476 4.71491C5.25695 4.78058 5.23983 4.84727 5.2 4.90031C5.01106 5.1521 4.7477 5.33806 4.44721 5.43186C4.14672 5.52566 3.82433 5.52255 3.52571 5.42296C3.22709 5.32338 2.96736 5.13237 2.78332 4.87699C2.59927 4.6216 2.50024 4.31479 2.50024 4C2.50024 3.68521 2.59927 3.3784 2.78332 3.12301C2.96736 2.86763 3.22709 2.67662 3.52571 2.57704C3.82433 2.47745 4.14672 2.47434 4.44721 2.56814C4.7477 2.66194 5.01106 2.8479 5.2 3.09969C5.21972 3.12595 5.23407 3.15584 5.24224 3.18765C5.25041 3.21947 5.25223 3.25257 5.2476 3.28509C5.24297 3.3176 5.23198 3.34889 5.21526 3.37716C5.19855 3.40543 5.17642 3.43012 5.15016 3.44984C5.12389 3.46956 5.094 3.48392 5.06219 3.49208C5.03038 3.50025 4.99727 3.50207 4.96476 3.49744C4.93224 3.49281 4.90096 3.48183 4.87269 3.46511C4.84442 3.44839 4.81972 3.42626 4.8 3.4C4.67407 3.23209 4.4985 3.10807 4.29817 3.04549C4.09783 2.98291 3.88289 2.98495 3.68377 3.05132C3.48466 3.11769 3.31148 3.24502 3.18876 3.41529C3.06604 3.58556 3 3.79012 3 4Z" fill="#1E2122"/>
+         </g>
+         <defs>
+         <clipPath id="clip0_74_5329">
+         <rect width="8" height="8" fill="white"/>
+         </clipPath>
+         </defs>
+         </svg>
+          {{currentYear}} Sify Technologies Limited. All Rights Reserved.</span>
+     </div>
+      <div>
+   <span></span>
+      <div>
+
+      </div>
+    </div>
+  </div>
+
+ </div>
+  </div>
+</body>
+
+</html>
