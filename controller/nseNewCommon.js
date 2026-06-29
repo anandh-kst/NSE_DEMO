@@ -455,6 +455,7 @@ exports.get_quote_list_all_orders = async (req, res, next) => {
              item.quoteType === "modifyAddress" ? "Shift" :
              item.quoteType === "popAddress" ? "Shift POP" :
              item.quoteType === "addRouter" ? "Add Router" :
+             item.quoteType === "onetime_service" ? "Service Request" :
              item.quoteType === "modifyBoth"
               ? item?.pairDetails?.[0]?.provisionType === "Shift-Downgrade" 
               ? "Shift Downgrade" : "Shift Upgrade":
@@ -518,6 +519,7 @@ exports.get_quote_list_all_orders = async (req, res, next) => {
              item.quoteType === "modifyAddress" ? "Shift" :
              item.quoteType === "popAddress" ? "Shift POP" :
              item.quoteType === "addRouter" ? "Add Router" :
+             item.quoteType === "onetime_service" ? "Service Request" :
              item.quoteType === "modifyBoth"
               ? item?.pairDetails?.[0]?.provisionType === "Shift-Downgrade" 
               ? "Shift Downgrade" : "Shift Upgrade":
@@ -695,6 +697,7 @@ exports.get_quote_list = async (req, res, next) => {
              item.quoteType === "modifyAddress" ? "Shift" :
              item.quoteType === "popAddress" ? "Shift POP" :
              item.quoteType === "addRouter" ? "Add Router" :
+             item.quoteType === "onetime_service" ? "Service Request" :
              item.quoteType === "modifyBoth"
               ? item?.pairDetails?.[0]?.provisionType === "Shift-Downgrade" 
               ? "Shift Downgrade" : "Shift Upgrade":
@@ -771,6 +774,7 @@ exports.get_quote_list = async (req, res, next) => {
              item.quoteType === "modifyAddress" ? "Shift" :
              item.quoteType === "popAddress" ? "Shift POP" :
              item.quoteType === "addRouter" ? "Add Router" :
+             item.quoteType === "onetime_service" ? "Service Request" :
              item.quoteType === "modifyBoth"
               ? item?.pairDetails?.[0]?.provisionType === "Shift-Downgrade" 
               ? "Shift Downgrade" : "Shift Upgrade":

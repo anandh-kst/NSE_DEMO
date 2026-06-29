@@ -103,6 +103,9 @@ app.use("/onesify/nse/router_amc", routerAmc_routes);
 const popAddressRoutes = require("./route/popAddress");
 app.use("/onesify/nse/pop", popAddressRoutes);
 
+const opportunityRoutes = require("./route/opportunity");
+app.use("/onesify/nse/opportunity", opportunityRoutes);
+
 
 const ErrorLog = function (req, res) {
   const file = `${appRoot}/logs/onesify_nse_api_errors.log`;

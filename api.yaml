@@ -6526,7 +6526,268 @@ paths:
               message:
                 type: string
                 example: "Failed to create or update P2P link" 
-  
+                   
+  /onesify/nse/router/onetime_service_connection:
+    post:
+      tags:
+        - addRouter
+      summary: Create or update a P2P quote
+      description: Creates or updates a P2P quote with the given details.
+      parameters:
+        - name: body
+          in: body
+          required: true
+          schema:
+            type: object
+            properties:
+              refId:
+                type: string
+                example: 
+              companyId:
+                type: string
+                example: "COMP12345"
+              companyName:
+                type: string
+                example: "Test Company"
+              quantity:
+                type: Number
+                example: 1  
+              ebsAccountNo:
+                type: string
+                example: "8585"
+              createdBy:
+                type: string
+                example: "USER12345"
+              quoteType:
+                type: string
+                example: "onetime_service"
+              pointALinkId:
+                type: string
+                example: "2024281575"
+              pairDetails:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    type:
+                      type: string
+                      example: "pair1"
+                    currentDetails:
+                      type: object
+                      properties:
+                        tmcode:
+                          type: string
+                          example: "-"
+                        scenario:
+                          type: string
+                          example: "-"
+                        sacId:
+                          type: string
+                          example: "-"
+                        tapIp:
+                          type: string
+                          example: "-"
+                        bsoCircuitId:
+                          type: string
+                          example: "-"
+                        pointALinkId:
+                          type: string
+                          example: "2024281575"
+                        pointBLinkId:
+                          type: string
+                          example: "2024281576"
+                        conectionType:
+                          type: string
+                          example: "OTHER-ISP"
+                        provider:
+                          type: string
+                          example: "Bharti"
+                        linkType:
+                          type: string
+                          example: "Primary"
+                        linkSpeed:
+                          type: string
+                          example: "4 Mbps"
+                        bandwidth:
+                          type: integer
+                          example: 8
+                        lastmiletype:
+                          type: string
+                          example: "Leased Line"
+                        pointAsiteCode:
+                          type: string
+                          example: "NEW DELHI-5E1BD5FF"
+                        pointBsiteCode:
+                          type: string
+                          example: "-"
+                        contractStartDate:
+                          type: string
+                          format: date-time
+                          example: "2023-12-31T18:30:00.000Z"
+                        poRef:
+                          type: string
+                          example: "Sify/2024/01"
+                        poDate:
+                          type: string
+                          example: "15-APR-24"
+                        billingAddress:
+                          type: object
+                          properties:
+                            address:
+                              type: string
+                              example: "G-5,4353,Madan Mohan street 4c, Ansari Road, Darya Ganj,,-,,00,New Delhi,Delhi-110002"
+                            address1:
+                              type: string
+                              example: "G-5,4353,Madan Mohan street 4c, Ansari Road, Darya Ganj,"
+                            address2:
+                              type: string
+                              example: "-"
+                            address3:
+                              type: string
+                              example: null
+                            address4:
+                              type: string
+                              example: "00"
+                            city:
+                              type: string
+                              example: "New"
+                            state:
+                              type: string
+                              example: "Delhi"
+                            postalCode:
+                              type: string
+                              example: "110002"
+                            siteCode:
+                              type: string
+                              example: "MUMBAI-ED8B8DE1"
+                            billToId:
+                              type: string
+                              example: "6408279"    
+                            gstnNo:
+                              type: string
+                              example: "07AAACS2954G1ZF"
+                            locationStatus:
+                              type: string
+                              example: "NEW DELHI-F0069B2B"
+                            contractStatus:
+                              type: string
+                              example: "ACTIVE"
+                        pointA:
+                          type: object
+                          properties:
+                            shippingAddress:
+                              type: object
+                              properties:
+                                pointAaddress:
+                                  type: string
+                                  example: "G-5,4353,Madan Mohan street 4c, Ansari Road, Darya Ganj,,-,,00,New Delhi,Delhi-110002"
+                                address1:
+                                  type: string
+                                  example: "G-5,4353,Madan Mohan street 4c, Ansari Road, Darya Ganj,"
+                                address2:
+                                  type: string
+                                  example: "-"
+                                address3:
+                                  type: string
+                                  example: "-"
+                                city:
+                                  type: string
+                                  example: "New"
+                                state:
+                                  type: string
+                                  example: "Delhi"
+                                shipToId:
+                                  type: string
+                                  example: "6408277"
+                                siteCode:
+                                  type: string
+                                  example: "MUMBAI-D44A0692"
+                                postalCode:
+                                  type: string
+                                  example: "110002"    
+                                gstnNo:
+                                  type: string
+                                  example: "07AAACS2954G1ZF"
+                            isSelected:
+                              type: boolean
+                              example: true
+                        pointB:
+                          type: object
+                          properties:
+                            shippingAddress:
+                              type: object
+                              properties:
+                                pointBaddress:
+                                  type: string
+                                  example: "G-5,4353,Madan Mohan street 4c, Ansari Road, Darya Ganj,,-,,00,New Delhi,Delhi-110002"
+                                address1:
+                                  type: string
+                                  example: "G-5,4353,Madan Mohan street 4c, Ansari Road, Darya Ganj,"
+                                address2:
+                                  type: string
+                                  example: "-"
+                                address3:
+                                  type: string
+                                  example: "-"
+                                city:
+                                  type: string
+                                  example: "New"
+                                state:
+                                  type: string
+                                  example: "Delhi"
+                                postalCode:
+                                  type: string
+                                  example: "110002"
+                                shipToId:
+                                  type: string
+                                  example: "6408277"
+                                siteCode:
+                                  type: string
+                                  example: "MUMBAI-D44A0692"  
+                                gstnNo:
+                                  type: string
+                                  example: "07AAACS2954G1ZF"
+                            isSelected:
+                              type: boolean
+                              example: false
+                    proposedDetails:
+                      type: object
+                      properties:
+                        router_type:
+                          type: string
+                          example: "Router (CISCO C8300 with 3 years warranty)"
+                        managedNoc_linkId:
+                          type: string
+                          example: "5545832569"
+                        sacId:
+                          type: string
+                          example: "1257"
+                        scenario:
+                          type: string
+                          example: "1257"
+                        merge:
+                          type: boolean
+                          example: true
+                        demerge:
+                          type: boolean
+                          example: false    
+      securityDefinitions:
+        Bearer:
+          type: apiKey
+          name: Authorization
+          in: header
+      security:
+        - Bearer: []
+      responses:
+        200:
+          description: Successful operation
+          schema:
+            type: object
+            properties:
+              status:
+                type: string
+                example: "success"              
+ 
   #Router Amc
   /onesify/nse/router_amc/get_mnglink_data:
     post:
@@ -7983,7 +8244,762 @@ paths:
       responses:
         201:
           description: Success
+
+  # ---------------------------------------------------------------------------
+  # Opportunity / OSC (Oracle Sales Cloud) — Module 14
+  # Base path: /onesify/nse/opportunity
+  #
+  # UI flow (happy path):
+  #   1. createOpportunity          — after quote is priced
+  #   2. updateOpportunityPrice     — whenever quote pricing changes
+  #   3. opportunityOscProposal     — proposal sent (→ Proposal Generated)
+  #   4. opportunityOscPoInHand     — customer PO received (→ PO in Hand / Order To ERP)
+  #
+  # Optional granular OSC steps (also run inside proposal/PO handlers):
+  #   OscInProgress                 — create sales order (In Progress)
+  #   oscStatusUpdate               — PATCH sales order status
+  #
+  # Cancel flow:
+  #   getCancellationTypes → opportunityCancel (Qualified Lead or Proposal Generated only)
+  #
+  # Product values (createOpportunity / updateOpportunityPrice):
+  #   New | Modify | Migrate | Router AMC
+  #
+  # ChildRevenue ProdGroupId lookup:
+  #   Collection: onesify_nse.oscproductdetails
+  #   Match field: orderedItem → productNo (used as ProdGroupId as-is)
+  #
+  # GTM number lookup (createOpportunity only):
+  #   Collection: network_demo.oscproductdetails
+  #   Match field: company = "Sify Technologes Limited" → gtmNo
+  #
+  # Required env vars:
+  #   OPPORTUNITY_API, OPPORTUNITY_BASE_URL, OPP_USERNAME, OPP_PASSWORD
+  #
+  # Audit: all handlers log [OPP_AUDIT] events to logs/onesify_network_ci_api_activity.log
+  # ---------------------------------------------------------------------------
+
+  /onesify/nse/opportunity/createOpportunity:
+    post:
+      tags:
+        - Opportunity / OSC
+      summary: "14.1 Create Oracle opportunity with ChildRevenue"
+      description: |
+        Creates an Oracle OSC opportunity for the given NSE quote and attaches ChildRevenue pricing lines.
+
+        **Steps performed:**
+        1. Load quote from Mongo by `reqId` + `product` (New → newquotes, Modify → newp2pquotes, Migrate → quotes, Router AMC → routeramc)
+        2. Load sales method/stage from `network_demo.opportunitydatas` (01 - Qualified Lead)
+        3. Load GTM from `network_demo.oscproductdetails` (`company: "Sify Technologes Limited"`)
+        4. Build ChildRevenue via product-specific builder (see NSE orderedItem mapping below)
+        5. POST opportunity to Oracle (`OPPORTUNITY_API`) with `Name: OSPNSE_{reqId}`
+        6. Upsert `network_demo.opportunity` and update quote with `opportunityId`, `opportunityNo`, `opportunityStatus: Qualified Lead`
+
+        **ChildRevenue builders (NSE):**
+
+        | Product | Source quote fields | orderedItem keys used |
+        |---------|---------------------|------------------------|
+        | New | bandwidthPriceValue, bandwidthDetails, vas_link | Other ISP or POINT2POINT, MANAGED NOC, SAMSS-OT-INS, router codes |
+        | Modify | pairDetails + quoteType | POINT2POINT, SAMSS-OT-INS, router codes (differential pricing) |
+        | Router AMC | pairDetails.proposedDetails.arc | AMCXX-RC-ROU |
+        | Migrate | (same builder as Modify) | POINT2POINT, SAMSS-OT-INS, router codes |
+
+        **NSE vas_link → orderedItem mapping (New quotes):**
+
+        | VAS description | orderedItem | productNo (example) |
+        |-------------------|-------------|---------------------|
+        | Managed Services | MANAGED NOC | 300000660046830 |
+        | Member last mile Link Commissioning and router installation | SAMSS-OT-INS | 300000660046903 |
+        | Router (CISCO 8200 with 3 years warranty) | BBROUT000305 | 300000660046881 |
+        | Router (CISCO C8300 with 3 years warranty) | BBSWIT000260 | 300000660046881 |
+        | Cisco ISR 4321 (2GE,2NIM,4G FLASH,4G DRAM,IPB) | CPROUT000824 | *(must exist in onesify_nse)* |
+
+        **P2P connection type → orderedItem (New quotes):**
+        - All links Sify Fiber → `POINT2POINT` (productNo 300000659806480)
+        - Any Other ISP link → `Other ISP` (productNo 300000659806476)
+
+        **Note:** New-quote ChildRevenue reads `vas_link` only (per-link Managed NOC + install). Router hardware in `vas_link1` / `vas_link2` is not included unless those items also appear in `vas_link`.
+
+        **Prerequisite:** Quote must exist with pricing populated. Each orderedItem used must have a row in `onesify_nse.oscproductdetails` or the line is skipped (audit log `CHILD_REVENUE_SKIP_NO_PRODUCT`).
+      produces:
+        - application/json
+      consumes:
+        - application/json
+      parameters:
+        - in: body
+          name: body
+          required: true
+          schema:
+            $ref: "#/_definitions/OpportunityCreateRequest"
+      security:
+        - Bearer: []
+      responses:
+        200:
+          description: Opportunity created in Oracle OSC
+          schema:
+            $ref: "#/_definitions/OpportunityCreateResponse"
+        400:
+          description: Invalid product type or Oracle response missing OptyId
+          schema:
+            $ref: "#/_definitions/OpportunityErrorResponse"
+        404:
+          description: Quote not found for reqId
+          schema:
+            $ref: "#/_definitions/OpportunityErrorResponse"
+        500:
+          description: Oracle API failure, missing opportunitydatas/GTM config, or ChildRevenue build error
+          schema:
+            $ref: "#/_definitions/OpportunityErrorResponse"
+
+  /onesify/nse/opportunity/updateOpportunityPrice:
+    post:
+      tags:
+        - Opportunity / OSC
+      summary: "14.2 Diff-sync ChildRevenue to Oracle"
+      description: |
+        Rebuilds ChildRevenue from the current quote and synchronizes changes with Oracle OSC.
+
+        **Algorithm:**
+        1. Load baseline from `network_demo.opportunity.updateOpportunityPricePayload`
+        2. GET existing ChildRevenue lines from Oracle (`/opportunities/{opportunityNo}/child/ChildRevenue`)
+        3. Rebuild new payload via same builders as createOpportunity
+        4. Diff on `ProdGroupId`, `UnitPrice`, `TCV_c`, `Quantity`
+        5. **POST** new/changed lines first, then **DELETE** removed lines
+        6. Save latest payload to Mongo as new baseline
+
+        **When to call:** After any quote price change post createOpportunity.
+      produces:
+        - application/json
+      consumes:
+        - application/json
+      parameters:
+        - in: body
+          name: body
+          required: true
+          schema:
+            $ref: "#/_definitions/OpportunityUpdatePriceRequest"
+      security:
+        - Bearer: []
+      responses:
+        200:
+          description: Price sync completed
+          schema:
+            $ref: "#/_definitions/OpportunityUpdatePriceResponse"
+        400:
+          description: opportunityNo not found or invalid product
+          schema:
+            $ref: "#/_definitions/OpportunityErrorResponse"
+        404:
+          description: Quote not found
+          schema:
+            $ref: "#/_definitions/OpportunityErrorResponse"
+        500:
+          description: Oracle ChildRevenue fetch/create/delete failed
+          schema:
+            $ref: "#/_definitions/OpportunityErrorResponse"
+
+  /onesify/nse/opportunity/OscInProgress:
+    post:
+      tags:
+        - Opportunity / OSC
+      summary: "14.3 Create OSC sales order (In Progress)"
+      description: |
+        Creates an Oracle CRM **salesOrders** record linked to the opportunity.
+
+        - Status set to **In Progress**
+        - Lines built from `updateOpportunityPricePayload` (preferred) or `createOpportunityPayload.ChildRevenue`
+        - Stores `OrderHeaderId` and `opportunityOscStatus: In Progress` in Mongo
+        - **Idempotent:** returns existing status if already created
+
+        **Prerequisite:** createOpportunity must have run; at least one ChildRevenue line must exist.
+      produces:
+        - application/json
+      consumes:
+        - application/json
+      parameters:
+        - in: body
+          name: body
+          required: true
+          schema:
+            $ref: "#/_definitions/OpportunityOscInProgressRequest"
+      security:
+        - Bearer: []
+      responses:
+        200:
+          description: OSC In Progress created or already exists
+          schema:
+            $ref: "#/_definitions/OpportunityOscInProgressResponse"
+        400:
+          description: opportunityId or opportunityNo missing
+          schema:
+            $ref: "#/_definitions/OpportunityErrorResponse"
+        404:
+          description: Opportunity not found
+          schema:
+            $ref: "#/_definitions/OpportunityErrorResponse"
+        500:
+          description: No ChildRevenue lines or Oracle salesOrders POST failed
+          schema:
+            $ref: "#/_definitions/OpportunityErrorResponse"
+
+  /onesify/nse/opportunity/oscStatusUpdate:
+    post:
+      tags:
+        - Opportunity / OSC
+      summary: "14.4 PATCH OSC sales order status"
+      description: |
+        Updates the Oracle sales order status via PATCH on `salesOrders/{OrderHeaderId}`.
+
+        | poInHand | Resulting opportunityOscStatus |
+        |----------|-------------------------------|
+        | false | Proposal Generated |
+        | true | Order To ERP |
+
+        **Prerequisite:** OscInProgress (OrderHeaderId must exist in Mongo).
+      produces:
+        - application/json
+      consumes:
+        - application/json
+      parameters:
+        - in: body
+          name: body
+          required: true
+          schema:
+            $ref: "#/_definitions/OpportunityOscStatusUpdateRequest"
+      security:
+        - Bearer: []
+      responses:
+        200:
+          description: OSC status updated
+          schema:
+            $ref: "#/_definitions/OpportunityOscStatusUpdateResponse"
+        404:
+          description: Opportunity not found
+          schema:
+            $ref: "#/_definitions/OpportunityErrorResponse"
+        500:
+          description: OrderHeaderId missing or Oracle PATCH failed
+          schema:
+            $ref: "#/_definitions/OpportunityErrorResponse"
+
+  /onesify/nse/opportunity/opportunityOscProposal:
+    post:
+      tags:
+        - Opportunity / OSC
+      summary: "14.5 Proposal sent — Proposal Generated"
+      description: |
+        End-to-end proposal workflow:
+
+        1. PATCH Oracle opportunity — `XXSF_ProposalSubmissionDate_c` + sales stage **02 - Proposal Generated**
+        2. Update Mongo `opportunityStatus: Proposal Generated` (opportunity + quote)
+        3. Call OscInProgress if not yet created
+        4. PATCH sales order → **Proposal Generated**
+
+        **When to call:** When the proposal document is shared with the customer.
+      produces:
+        - application/json
+      consumes:
+        - application/json
+      parameters:
+        - in: body
+          name: body
+          required: true
+          schema:
+            $ref: "#/_definitions/OpportunityOscProposalRequest"
+      security:
+        - Bearer: []
+      responses:
+        200:
+          description: Proposal stage updated
+          schema:
+            $ref: "#/_definitions/OpportunityOscProposalResponse"
+        404:
+          description: Opportunity not found
+          schema:
+            $ref: "#/_definitions/OpportunityErrorResponse"
+        500:
+          description: Oracle PATCH or OSC status update failed
+          schema:
+            $ref: "#/_definitions/OpportunityErrorResponse"
+
+  /onesify/nse/opportunity/opportunityOscPoInHand:
+    post:
+      tags:
+        - Opportunity / OSC
+      summary: "14.6 PO received — PO In Hand / Order To ERP"
+      description: |
+        Records customer PO and advances the opportunity:
+
+        1. PATCH sales order → **Order To ERP**
+        2. Optionally upload PO PDF to Oracle attachments (`fileName` + `poDocumentUrl`)
+        3. PATCH Oracle opportunity — `PONumber_c`, `PODate_c`, `POValue_c`, `ContractPeriod_c`, sales stage **03 - PO In Hand**
+        4. Update Mongo `opportunityStatus: PO in Hand`
+
+        **When to call:** After customer PO is received.
+      produces:
+        - application/json
+      consumes:
+        - application/json
+      parameters:
+        - in: body
+          name: body
+          required: true
+          schema:
+            $ref: "#/_definitions/OpportunityOscPoInHandRequest"
+      security:
+        - Bearer: []
+      responses:
+        200:
+          description: PO recorded
+          schema:
+            $ref: "#/_definitions/OpportunityOscPoInHandResponse"
+        400:
+          description: poNumber missing or opportunityNo not found
+          schema:
+            $ref: "#/_definitions/OpportunityErrorResponse"
+        404:
+          description: Opportunity not found
+          schema:
+            $ref: "#/_definitions/OpportunityErrorResponse"
+        500:
+          description: Oracle PATCH failed
+          schema:
+            $ref: "#/_definitions/OpportunityErrorResponse"
+
+  /onesify/nse/opportunity/getCancellationTypes:
+    get:
+      tags:
+        - Opportunity / OSC
+      summary: "14.7 List cancellation types and reasons"
+      description: |
+        Returns all documents from `network_demo.cancellation_status_types`.
+
+        Use to populate cancel UI before calling `opportunityCancel`.
+        Each item has `status` (e.g. LOST) and `reasons[]` of valid `primaryReason` values.
+      produces:
+        - application/json
+      security:
+        - Bearer: []
+      responses:
+        200:
+          description: Cancellation types loaded
+          schema:
+            $ref: "#/_definitions/OpportunityCancellationTypesResponse"
+        404:
+          description: No cancellation types configured
+          schema:
+            $ref: "#/_definitions/OpportunityErrorResponse"
+        500:
+          description: Internal server error
+          schema:
+            $ref: "#/_definitions/OpportunityErrorResponse"
+
+  /onesify/nse/opportunity/opportunityCancel:
+    post:
+      tags:
+        - Opportunity / OSC
+      summary: "14.8 Cancel opportunity"
+      description: |
+        Cancels the opportunity in Oracle OSC and sets Mongo status to **Cancelled**.
+
+        **Allowed opportunityStatus values only:** Qualified Lead, Proposal Generated.
+
+        Validates `statusCode` and `primaryReason` against `cancellation_status_types`.
+        When `statusCode=LOST` and `primaryReason=RELATIONSHIP`, `competitorName` is required.
+
+        Oracle PATCH fields: `StatusCode`, `PrimaryReason_c`, `ReasonWonLostCode`, optional `CompetitorName_c`.
+      produces:
+        - application/json
+      consumes:
+        - application/json
+      parameters:
+        - in: body
+          name: body
+          required: true
+          schema:
+            $ref: "#/_definitions/OpportunityCancelRequest"
+      security:
+        - Bearer: []
+      responses:
+        200:
+          description: Opportunity cancelled
+          schema:
+            $ref: "#/_definitions/OpportunityCancelResponse"
+        400:
+          description: Invalid stage, missing fields, or invalid statusCode/primaryReason
+          schema:
+            $ref: "#/_definitions/OpportunityErrorResponse"
+        404:
+          description: Opportunity not found
+          schema:
+            $ref: "#/_definitions/OpportunityErrorResponse"
+        500:
+          description: Oracle PATCH failed
+          schema:
+            $ref: "#/_definitions/OpportunityErrorResponse"
+
 _definitions:
+  OpportunityProductType:
+    type: string
+    enum: ["New", "Modify", "Migrate", "Router AMC"]
+    description: Determines quote collection and ChildRevenue builder
+
+  OpportunityErrorResponse:
+    type: object
+    properties:
+      error:
+        type: string
+        example: "Quote not found for reqId"
+      status:
+        type: string
+        example: "Error"
+      message:
+        type: string
+        example: "Opportunity not found"
+
+  OpportunityChildRevenueItem:
+    type: object
+    description: |
+      ChildRevenue line POSTed to Oracle OSC.
+      ProdGroupId is resolved from onesify_nse.oscproductdetails where orderedItem matches the NSE ERP item code.
+    properties:
+      ProdGroupId:
+        type: integer
+        description: Oracle product group ID (oscproductdetails.productNo — use as-is)
+        example: 300000659806476
+      UnitPrice:
+        type: number
+        description: OTC + ARC combined for this product group
+        example: 4061384
+      TCV_c:
+        type: number
+        description: Total contract value = OTC + (ARC × contractPeriod)
+        example: 4061384
+      PricingModel_c:
+        type: string
+        example: "Sify Price List"
+      Quantity:
+        type: integer
+        example: 1
+
+  NseOscProductMapping:
+    type: object
+    description: Reference rows in onesify_nse.oscproductdetails for NSE ChildRevenue lookup
+    properties:
+      orderedItem:
+        type: string
+        example: "Other ISP"
+      itemDescription:
+        type: string
+        example: "Other ISP Links"
+      productNo:
+        type: integer
+        example: 300000659806476
+      product:
+        type: string
+        example: "Other ISP"
+      Lob:
+        type: string
+        example: "WAN"
+
+  OpportunityCreateRequest:
+    type: object
+    required:
+      - reqId
+      - product
+    properties:
+      reqId:
+        type: integer
+        description: OSP quote reference ID (HEADER.ID / SCQH_ID)
+        example: 20062
+      product:
+        $ref: "#/_definitions/OpportunityProductType"
+      ebsAccountNo:
+        type: string
+        description: Optional — defaults to ebsAccountNo on the quote document
+        example: "417928"
+
+  OpportunityCreateResponse:
+    type: object
+    properties:
+      opportunityId:
+        type: integer
+        description: Oracle OptyId
+        example: 300000622710974
+      opportunityNo:
+        type: string
+        description: Oracle OptyNumber — used in ChildRevenue URLs
+        example: "OSPNSE_20062"
+      childRevenueItems:
+        type: array
+        items:
+          $ref: "#/_definitions/OpportunityChildRevenueItem"
+      message:
+        type: string
+        example: "Opportunity created successfully"
+
+  OpportunityUpdatePriceRequest:
+    type: object
+    required:
+      - reqId
+      - product
+    properties:
+      reqId:
+        type: integer
+        example: 20062
+      product:
+        $ref: "#/_definitions/OpportunityProductType"
+      opportunityNo:
+        type: string
+        description: Optional — loaded from network_demo.opportunity by reqId if omitted
+        example: "OSPNSE_20062"
+      _id:
+        type: string
+        description: Optional Mongo quote _id — loads quote by _id instead of reqId
+        example: "6a416d192ea596950bd7cc4a"
+
+  OpportunityUpdatePriceResponse:
+    type: object
+    properties:
+      status:
+        type: string
+        example: "Success"
+      message:
+        type: string
+        example: "Opportunity price updated successfully"
+      created:
+        type: integer
+        description: ChildRevenue lines POSTed to Oracle
+        example: 2
+      deleted:
+        type: integer
+        description: ChildRevenue lines deleted from Oracle
+        example: 0
+      childRevenueItems:
+        type: array
+        items:
+          $ref: "#/_definitions/OpportunityChildRevenueItem"
+
+  OpportunityOscInProgressRequest:
+    type: object
+    required:
+      - reqId
+    properties:
+      reqId:
+        type: integer
+        example: 20062
+      cancelStatus:
+        type: boolean
+        description: If true, uses ChildRevenue from createOpportunityPayload instead of updateOpportunityPricePayload
+        example: false
+
+  OpportunityOscInProgressResponse:
+    type: object
+    properties:
+      status:
+        type: string
+        example: "Success"
+      message:
+        type: string
+        example: "OSC In Progress status created successfully"
+      opportunityOscStatus:
+        type: string
+        example: "In Progress"
+      OrderHeaderId:
+        type: integer
+        example: 12345678
+      data:
+        type: object
+        description: Oracle salesOrders POST response
+
+  OpportunityOscStatusUpdateRequest:
+    type: object
+    required:
+      - reqId
+    properties:
+      reqId:
+        type: integer
+        example: 20062
+      poInHand:
+        type: boolean
+        description: false → Proposal Generated, true → Order To ERP
+        example: false
+
+  OpportunityOscStatusUpdateResponse:
+    type: object
+    properties:
+      status:
+        type: string
+        example: "Success"
+      message:
+        type: string
+        example: "OSC status updated successfully"
+      opportunityOscStatus:
+        type: string
+        enum: ["Proposal Generated", "Order To ERP"]
+        example: "Proposal Generated"
+      data:
+        type: object
+        description: Oracle salesOrders PATCH response
+
+  OpportunityOscProposalRequest:
+    type: object
+    required:
+      - reqId
+    properties:
+      reqId:
+        type: integer
+        example: 20062
+      date:
+        type: string
+        format: date
+        description: Proposal submission date (YYYY-MM-DD). Defaults to today.
+        example: "2026-06-29"
+
+  OpportunityOscProposalResponse:
+    type: object
+    properties:
+      status:
+        type: string
+        example: "Success"
+      message:
+        type: string
+        example: "Opportunity proposal updated successfully"
+      ProposalSubmissionDate:
+        type: string
+        example: "2026-06-29"
+      opportunityOscStatus:
+        type: string
+        example: "Proposal Generated"
+      data:
+        type: object
+        description: Updated network_demo.opportunity document
+      oscUpdate:
+        type: object
+        description: Oracle salesOrders PATCH response
+
+  OpportunityOscPoInHandRequest:
+    type: object
+    required:
+      - reqId
+      - poNumber
+    properties:
+      reqId:
+        type: integer
+        example: 20062
+      poNumber:
+        type: string
+        example: "PO-20062"
+      poDate:
+        type: string
+        format: date
+        example: "2026-06-29"
+      poValue:
+        type: number
+        description: Total PO value (typically quote totalPrice)
+        example: 4091384
+      contractPeriod:
+        type: string
+        example: "1 Year"
+      fileName:
+        type: string
+        description: PO PDF filename for Oracle attachment
+        example: "po-20062.pdf"
+      poDocumentUrl:
+        type: string
+        description: URL the server fetches and base64-encodes for Oracle attachment upload
+        example: "https://example.com/uploads/po/20062.pdf"
+      attachmentType:
+        type: string
+        default: "Feasbility Report"
+        example: "Feasbility Report"
+
+  OpportunityOscPoInHandResponse:
+    type: object
+    properties:
+      status:
+        type: string
+        example: "Success"
+      message:
+        type: string
+        example: "Opportunity PO in Hand updated successfully"
+      opportunityOscStatus:
+        type: string
+        example: "Order To ERP"
+      data:
+        type: object
+        description: Updated network_demo.opportunity document
+      oscUpdate:
+        type: object
+        description: Oracle salesOrders PATCH response
+
+  OpportunityCancellationType:
+    type: object
+    properties:
+      status:
+        type: string
+        example: "LOST"
+      reasons:
+        type: array
+        items:
+          type: string
+        example: ["RELATIONSHIP", "PRICE", "OTHER"]
+
+  OpportunityCancellationTypesResponse:
+    type: object
+    properties:
+      status:
+        type: string
+        example: "Success"
+      count:
+        type: integer
+        example: 3
+      data:
+        type: array
+        items:
+          $ref: "#/_definitions/OpportunityCancellationType"
+
+  OpportunityCancelRequest:
+    type: object
+    required:
+      - statusCode
+      - primaryReason
+    properties:
+      reqId:
+        type: integer
+        description: Provide reqId OR opportunityNo
+        example: 20062
+      opportunityNo:
+        type: string
+        example: "OSPNSE_20062"
+      statusCode:
+        type: string
+        description: Must match cancellation_status_types.status
+        example: "LOST"
+      primaryReason:
+        type: string
+        description: Must be in reasons[] for the given statusCode
+        example: "RELATIONSHIP"
+      competitorName:
+        type: string
+        description: Required when statusCode=LOST and primaryReason=RELATIONSHIP
+        example: "Competitor X"
+
+  OpportunityCancelResponse:
+    type: object
+    properties:
+      status:
+        type: string
+        example: "Success"
+      message:
+        type: string
+        example: "Opportunity cancelled successfully"
+      data:
+        type: object
+        description: Updated network_demo.opportunity document
+      oracleResponse:
+        type: object
+        description: Oracle opportunity PATCH response
   PlanDetails:
     type: object
     properties:
