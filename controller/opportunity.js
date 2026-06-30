@@ -1,629 +1,284 @@
+
 const moment = require("moment");
 const axios = require("axios");
 const oracledb = require("oracledb");
-const { default: mongoose } = require("mongoose");
-const { ObjectId } = require("mongodb");
 const {
     oppLogInfo,
     oppLogError,
     summarizeChildRevenue,
     oppContext,
 } = require("../services/opportunityAuditLog");
+const { opportunitySuccess, opportunityError } = require("../services/opportunityResponse");
+const { buildChildRevenueByProduct } = require("../services/opportunityChildRevenue");
+const { createOscInProgress, updateOscStatus, postPoDoc } = require("../services/opportunityOsc");
+const {
+    getOppConfig,
+    findOpportunityByReqId,
+    findOpportunity,
+    loadQuote,
+    quoteLoadErrorPayload,
+    updateQuoteByProduct,
+    getSalesStage,
+    oracleOpportunityUrl,
+    childRevenueListUrl,
+    childRevenueDeleteUrl,
+    accountTeamUrl,
+    VALID_PRODUCTS,
+    SALES_METHOD_EXPANSION,
+    SALES_METHOD_PROSPECT,
+    isValidProduct,
+} = require("../services/opportunityHelpers");
 
-function getProductModelMap() {
-    return {
-        "New": NewQuote,
-        "Modify": NewP2PQuote,
-        "Migrate": Quote,
-        "Router AMC": RouterAmc,
-    };
-}
+const oppConfig = getOppConfig();
 
-const username = process.env.OPP_USERNAME;
-const password = process.env.OPP_PASSWORD;
-const token = Buffer.from(`${username}:${password}`).toString("base64");
-const oppConfig = {
-    headers: {
-        "Content-Type": "application/json",
-        Authorization: `Basic ${token}`,
-    },
-};
 
-// NSE oscproductdetails (onesify_nse) maps ERP orderedItem → Oracle ProdGroupId (productNo)
-const ROUTER_AMC_ORDERED_ITEM = "AMCXX-RC-ROU";
-const P2P_MODIFY_ORDERED_ITEM = "POINT2POINT";
+exports.createOpportunity = async (req, res) => {
+    const { reqId, product } = req.body;
+    oppLogInfo("CREATE_OPPORTUNITY_START", oppContext(req, { reqId, product }));
 
-const NSE_VAS_ORDERED_ITEM = {
-    "Managed Services": "MANAGED NOC",
-    "Router (CISCO 8200 with 3 years warranty)": "BBROUT000305",
-    "Router (CISCO C8300 with 3 years warranty)": "BBSWIT000260",
-    "Cisco ISR 4321 (2GE,2NIM,4G FLASH,4G DRAM,IPB)": "CPROUT000824",
-    "Member last mile Link Commissioning and router installation": "SAMSS-OT-INS",
-};
 
-function getNseOscProductDetails() {
-    return db.collection("oscproductdetails");
-}
-
-function resolveNewP2pOrderedItem(quote) {
-    const details = quote.bandwidthDetails || [];
-    if (!details.length) return P2P_MODIFY_ORDERED_ITEM;
-    const isFiber = (connectionType) =>
-        String(connectionType || "").replace(/_/g, " ").toUpperCase().includes("FIBER");
-    const allFiber = details.every((d) => isFiber(d.connectionType));
-    return allFiber ? P2P_MODIFY_ORDERED_ITEM : "Other ISP";
-}
-
-async function addOscChildRevenueLine(lines, osc, orderedItem, otc, arc, period, auditMeta = {}) {
-    if (!otc && !arc) {
-        oppLogInfo("CHILD_REVENUE_SKIP_ZERO_PRICE", { orderedItem, otc, arc, ...auditMeta });
-        return;
+    async function fetchGtmNumber() {
+        const companyName = "Sify Technologes Limited";
+        const productDetails = await db.collection("oscproductdetails").findOne({ company: companyName });
+        if (!productDetails?.gtmNo) {
+            return { error: "GTM_NOT_FOUND", companyName };
+        }
+        return { gtmNo: productDetails.gtmNo };
     }
-    const doc = await osc.findOne({ orderedItem });
-    if (!doc?.productNo) {
-        oppLogInfo("CHILD_REVENUE_SKIP_NO_PRODUCT", {
-            orderedItem,
-            otc,
-            arc,
-            docFound: Boolean(doc),
-            productNo: doc?.productNo ?? null,
-            ...auditMeta,
+
+    async function fetchEbsPartyIds(ebsAccountNo) {
+        const connection = await oracledb.getConnection({
+            user: process.env.ORACAL_USERNAME,
+            password: process.env.ORACAL_PASSWORD,
+            connectString: process.env.ORACAL_CONNECTIONSTRING,
         });
-        return;
-    }
-
-    const key = String(doc.productNo);
-    const unitPrice = otc + arc;
-    const tcv = otc + arc * period;
-
-    oppLogInfo("CHILD_REVENUE_LINE_ADDED", {
-        orderedItem,
-        productNo: doc.productNo,
-        otc,
-        arc,
-        period,
-        unitPrice,
-        tcv,
-        merged: lines.has(key),
-        ...auditMeta,
-    });
-
-    if (lines.has(key)) {
-        lines.get(key).UnitPrice += unitPrice;
-        lines.get(key).TCV_c += tcv;
-    } else {
-        lines.set(key, {
-            ProdGroupId: doc.productNo,
-            UnitPrice: unitPrice,
-            PricingModel_c: "Sify Price List",
-            TCV_c: tcv,
-            Quantity: 1,
-        });
-    }
-}
-
-async function buildNewChildRevenuePayload(newPrice) {
-    let quote = newPrice;
-    if (!quote) {
-        oppLogInfo("CHILD_REVENUE_NEW_ABORT", { reason: "quote is null" });
-        return [];
-    }
-    if (typeof quote === "string" || quote?.$oid) {
-        quote = await NewQuote.findById(quote.$oid || quote).lean();
-    }
-    if (!quote?.bandwidthPriceValue) {
-        oppLogInfo("CHILD_REVENUE_NEW_ABORT", {
-            reqId: quote?.reqId,
-            reason: "bandwidthPriceValue missing",
-        });
-        return [];
-    }
-
-    const auditMeta = { reqId: quote.reqId, builder: "buildNewChildRevenuePayload" };
-    const bp = quote.bandwidthPriceValue;
-    const period = quote.contractPeriod || quote.technicalDetails?.contractPeriod || 1;
-    const osc = getNseOscProductDetails();
-    const lines = new Map();
-    const num = (v) => parseFloat(v) || 0;
-
-    const linkKeys = [
-        ["otcPointALink1", "otcPointBLink1", "arcPointALink1", "arcPointBLink1"],
-        ["otcPointALink2", "otcPointBLink2", "arcPointALink2", "arcPointBLink2"],
-    ];
-    const linkCount =
-        quote.noOfLinks === "dual" || bp.otcPointALink2 != null || bp.arcPointALink2 != null ? 2 : 1;
-
-    let p2pOtc = 0;
-    let p2pArc = 0;
-    const linkBreakdown = [];
-    for (let i = 0; i < linkCount; i++) {
-        const [otcA, otcB, arcA, arcB] = linkKeys[i];
-        const linkOtc = num(bp[otcA]) + num(bp[otcB]);
-        const linkArc = num(bp[arcA]) + num(bp[arcB]);
-        p2pOtc += linkOtc;
-        p2pArc += linkArc;
-        linkBreakdown.push({
-            link: i + 1,
-            otcA: bp[otcA],
-            otcB: bp[otcB],
-            arcA: bp[arcA],
-            arcB: bp[arcB],
-            linkOtc,
-            linkArc,
-        });
-    }
-
-    const p2pOrderedItem = resolveNewP2pOrderedItem(quote);
-    const oscDbName = process.env.MONGODB_DBNAME;
-    const oscDocCount = await osc.countDocuments();
-    const p2pProductDoc = await osc.findOne({ orderedItem: p2pOrderedItem });
-
-    oppLogInfo("CHILD_REVENUE_NEW_START", {
-        ...auditMeta,
-        noOfLinks: quote.noOfLinks,
-        linkCount,
-        period,
-        connectionTypes: (quote.bandwidthDetails || []).map((d) => d.connectionType),
-        p2pOrderedItem,
-        p2pOtc,
-        p2pArc,
-        linkBreakdown,
-        vasLinkCount: (quote.vas_link || []).length,
-        vasLink1Count: (quote.vas_link1 || []).length,
-        vasLink2Count: (quote.vas_link2 || []).length,
-        oscCollection: "oscproductdetails",
-        oscDbName,
-        oscDocCount,
-        p2pProductFound: Boolean(p2pProductDoc),
-        p2pProductNo: p2pProductDoc?.productNo ?? null,
-    });
-
-    await addOscChildRevenueLine(lines, osc, p2pOrderedItem, p2pOtc, p2pArc, period, {
-        ...auditMeta,
-        lineType: "P2P",
-    });
-
-    let vasIndex = 0;
-    for (const link of quote.vas_link || []) {
-        vasIndex += 1;
-        for (const vas of link?.getVas || []) {
-            const orderedItem = NSE_VAS_ORDERED_ITEM[vas.desc];
-            if (!orderedItem) {
-                oppLogInfo("CHILD_REVENUE_VAS_UNMAPPED", {
-                    ...auditMeta,
-                    vasIndex,
-                    desc: vas.desc,
-                    otc: vas.otc,
-                    arc: vas.arc,
-                });
-                continue;
+        try {
+            const customerQuery = `
+                SELECT OSC_PARTY_NUMBER, OSC_PARTY_ID, PARTY_NUMBER
+                FROM xxsify_cust_mast_data_v@bi2apps
+                WHERE customer_code = :ebsAccountNo AND CUSTOMER_STATUS = 'ACTIVE'
+            `;
+            const customerData = await connection.execute(
+                customerQuery,
+                { ebsAccountNo },
+                { outFormat: oracledb.OUT_FORMAT_OBJECT }
+            );
+            if (!customerData.rows?.length) {
+                return { error: "CUSTOMER_NOT_FOUND", ebsAccountNo };
             }
-            oppLogInfo("CHILD_REVENUE_VAS_PROCESS", {
-                ...auditMeta,
-                vasIndex,
-                desc: vas.desc,
-                orderedItem,
-                otc: num(vas.otc),
-                arc: num(vas.arc),
-            });
-            await addOscChildRevenueLine(lines, osc, orderedItem, num(vas.otc), num(vas.arc), period, {
-                ...auditMeta,
-                lineType: "VAS",
-                vasDesc: vas.desc,
-                vasIndex,
-            });
+            const row = customerData.rows[0];
+            return {
+                oscpartyNo: row.OSC_PARTY_NUMBER,
+                targetPartyId: row.OSC_PARTY_ID,
+                partyNo: row.PARTY_NUMBER,
+            };
+        } finally {
+            await connection.close();
         }
     }
 
-    const result = [...lines.values()];
-    oppLogInfo("CHILD_REVENUE_NEW_DONE", {
-        ...auditMeta,
-        childRevenue: summarizeChildRevenue(result),
-        lines: result,
-    });
-
-    return result;
-}
-
-async function buildModifyChildRevenuePayload(modifyPrice) {
-    // Step 1 — load quote from _id or use document passed in
-    let quote = modifyPrice;
-    if (!quote) return [];
-    if (typeof quote === "string" || quote?.$oid) {
-        quote = await NewP2PQuote.findById(quote.$oid || quote).lean();
+    async function fetchOwnerResourcePartyId(oscpartyNo) {
+        const oracleApiResponse = await axios.get(accountTeamUrl(oscpartyNo), oppConfig);
+        const ownerResource = oracleApiResponse.data.items?.find((member) => member.OwnerFlag === "true");
+        if (!ownerResource?.ResourceId) {
+            return { error: "OWNER_NOT_FOUND", oscpartyNo };
+        }
+        return { ownerResourcePartyId: ownerResource.ResourceId };
     }
-    if (!quote?.pairDetails?.length) return [];
 
-    // Step 2 — shared helpers
-    const period = quote.contractPeriod || 1;
-    const osc = getNseOscProductDetails();
-    const lines = new Map();
-    const num = (v) => parseFloat(v) || 0;
+    function readContactPersonFromQuote(quoteDoc, productType) {
+        if (productType === "New") {
+            return (
+                quoteDoc.pointDetails?.[0]?.pointA?.[0]?.contactPerson ||
+                quoteDoc.contactPersonDetailsA ||
+                quoteDoc.contactPersonDetailsB
+            );
+        }
+        if ((productType === "Modify" || productType === "Router AMC") && quoteDoc.email) {
+            const nameParts = quoteDoc.name ? String(quoteDoc.name).trim().split(/\s+/) : ["Contact"];
+            return {
+                firstName: nameParts[0],
+                lastName: nameParts.slice(1).join(" ") || "-",
+                email: quoteDoc.email,
+                mobile: quoteDoc.mobile || quoteDoc.phone || "",
+            };
+        }
+        if (productType === "Migrate" && typeof quoteDoc.contactPersonDetails === "object") {
+            return quoteDoc.contactPersonDetails;
+        }
+        return null;
+    }
 
-    // new price minus old price; negative result becomes 0
-    const diff = (newVal, oldVal) => Math.max(num(newVal) - num(oldVal), 0);
-
-    // Step 3 — process each link pair
-    for (const pair of quote.pairDetails) {
-        const current = pair.currentDetails || {};       // old / existing details
-        const proposed = pair.proposedDetails || {};     // new proposed details
-        const pricing = pair.pricingDetails || {};      // new calculated prices
-        const pointA = pricing.pointA || {};
-        const pointB = pricing.pointB || {};
-        const routerType = proposed.router_type;
-
-        // ── quoteType: addRouter ──────────────────────────────────────────────
-        // New router on existing link. No P2P change. Old router price = 0.
-        if (quote.quoteType === "addRouter") {
-            const newRouterOtc = num(pricing.router);
-            const newInstallOtc = num(pricing.install || pricing.Router_otc || pricing.modemCharges);
-
-            if (routerType && NSE_VAS_ORDERED_ITEM[routerType]) {
-                await addOscChildRevenueLine(lines, osc, NSE_VAS_ORDERED_ITEM[routerType], diff(newRouterOtc, 0), 0, period);
-            }
-            if (newInstallOtc > 0) {
-                await addOscChildRevenueLine(lines, osc, "SAMSS-OT-INS", diff(newInstallOtc, 0), 0, period);
-            }
-            continue;
+    async function resolveKeyContactId({ quoteDoc, productType, targetPartyId, partyNo, reqId }) {
+        let primaryContactPartyId = null;
+        try {
+            const accountUrl =
+                `${process.env.OPPORTUNITY_BASE_URL}/crmRestApi/resources/latest/accounts?q=OrganizationDEO_XXSF_PartyNumber_c=${partyNo}&onlyData=true&fields=PrimaryContactPartyId`;
+            const accountRes = await axios.get(accountUrl, oppConfig);
+            primaryContactPartyId = accountRes.data?.items?.[0]?.PrimaryContactPartyId || null;
+        } catch (error) {
+            oppLogError("CREATE_STEP_PRIMARY_CONTACT_ERROR", error, { reqId, partyNo });
         }
 
-        // ── quoteType: mergeDemerge ───────────────────────────────────────────
-        // Router per pair + one-time merge/demerge charge. No P2P change.
-        if (quote.quoteType === "mergeDemerge") {
-            const newRouterOtc = num(pricing.router);
-            const newServiceOtc = num(pricing.mergeChanges) || num(pricing.demergeChanges);
-            const newInstallOtc = num(pricing.install);
+        const person = readContactPersonFromQuote(quoteDoc, productType);
+        const contactFirstName = String(person?.firstName || person?.contactFirstName || "").trim();
+        const contactLastName = String(person?.lastName || person?.contactLastName || "-").trim();
+        const contactPhoneNumber1 = String(person?.mobile || person?.contactPhoneNumber1 || person?.phone || "").trim();
+        const contactPhoneNumber2 = String(person?.contactPhoneNumber2 || "").trim();
+        const contactEmail = String(person?.email || person?.contactEmail || "").trim();
+        const ebsAcc = quoteDoc.ebsAccountNo || quoteDoc.ebsaccountNo;
 
-            if (routerType && NSE_VAS_ORDERED_ITEM[routerType] && proposed.router !== false) {
-                await addOscChildRevenueLine(lines, osc, NSE_VAS_ORDERED_ITEM[routerType], diff(newRouterOtc, 0), 0, period);
-            }
-            if (newServiceOtc > 0) {
-                await addOscChildRevenueLine(lines, osc, "SAMSS-OT-INS", diff(newServiceOtc, 0), 0, period);
-            }
-            if (newInstallOtc > 0) {
-                await addOscChildRevenueLine(lines, osc, "SAMSS-OT-INS", diff(newInstallOtc, 0), 0, period);
-            }
-            continue;
-        }
-
-        // ── quoteType: popAddress ───────────────────────────────────────────
-        // Only the selected point (A or B) is changing address.
-        // Old ARC: currentDetails.existingArc / existing_BArc
-        // New ARC/OTC: pricingDetails.pointA / pointB
-        if (quote.quoteType === "popAddress") {
-            let p2pOtc = 0;
-            let p2pArc = 0;
-
-            if (current.pointA?.isSelected) {
-                p2pOtc += diff(pointA.otc, 0);
-                p2pArc += diff(pointA.arc, current.existingArc);
-            }
-            if (current.pointB?.isSelected) {
-                p2pOtc += diff(pointB.otc, 0);
-                p2pArc += diff(pointB.arc, current.existing_BArc);
-            }
-
-            await addOscChildRevenueLine(lines, osc, P2P_MODIFY_ORDERED_ITEM, p2pOtc, p2pArc, period);
-
-            const newInstallOtc = num(pricing.install || pricing.Router_otc || pricing.modemCharges);
-            if (newInstallOtc > 0 && current.pointA?.isSelected) {
-                await addOscChildRevenueLine(lines, osc, "SAMSS-OT-INS", diff(newInstallOtc, 0), 0, period);
-            }
-            continue;
-        }
-
-        // ── quoteType: modifyBandwidth ──────────────────────────────────────
-        // Bandwidth upgrade on same address. Differential ARC on both points.
-        if (quote.quoteType === "modifyBandwidth") {
-            const p2pOtc = diff(pointA.otc, 0) + diff(pointB.otc, 0);
-            const p2pArc =
-                diff(pointA.arc, current.existingArc) +
-                diff(pointB.arc, current.existing_BArc);
-
-            await addOscChildRevenueLine(lines, osc, P2P_MODIFY_ORDERED_ITEM, p2pOtc, p2pArc, period);
-
-            if (routerType && NSE_VAS_ORDERED_ITEM[routerType]) {
-                await addOscChildRevenueLine(lines, osc, NSE_VAS_ORDERED_ITEM[routerType], diff(num(pricing.router), 0), 0, period);
-            }
-
-            const newInstallOtc = num(pricing.install || pricing.Router_otc || pricing.modemCharges);
-            if (newInstallOtc > 0 && routerType) {
-                await addOscChildRevenueLine(lines, osc, "SAMSS-OT-INS", diff(newInstallOtc, 0), 0, period);
-            }
-            continue;
-        }
-
-        // ── quoteType: modifyAddress ──────────────────────────────────────────
-        // Address shift on both points. Differential ARC on both points.
-        if (quote.quoteType === "modifyAddress") {
-            const p2pOtc = diff(pointA.otc, 0) + diff(pointB.otc, 0);
-            const p2pArc =
-                diff(pointA.arc, current.existingArc) +
-                diff(pointB.arc, current.existing_BArc);
-
-            await addOscChildRevenueLine(lines, osc, P2P_MODIFY_ORDERED_ITEM, p2pOtc, p2pArc, period);
-
-            if (routerType && NSE_VAS_ORDERED_ITEM[routerType]) {
-                await addOscChildRevenueLine(lines, osc, NSE_VAS_ORDERED_ITEM[routerType], diff(num(pricing.router), 0), 0, period);
-            }
-
-            const newInstallOtc = num(pricing.install || pricing.Router_otc || pricing.modemCharges);
-            if (newInstallOtc > 0) {
-                await addOscChildRevenueLine(lines, osc, "SAMSS-OT-INS", diff(newInstallOtc, 0), 0, period);
-            }
-            continue;
-        }
-
-        // ── quoteType: modifyBoth ─────────────────────────────────────────────
-        // Address shift + optional bandwidth change (pair.modifyBandwidth flag).
-        // Both cases use differential ARC. Install always applies for address shift.
-        if (quote.quoteType === "modifyBoth") {
-            const p2pOtc = diff(pointA.otc, 0) + diff(pointB.otc, 0);
-            const p2pArc =
-                diff(pointA.arc, current.existingArc) +
-                diff(pointB.arc, current.existing_BArc);
-
-            await addOscChildRevenueLine(lines, osc, P2P_MODIFY_ORDERED_ITEM, p2pOtc, p2pArc, period);
-
-            if (routerType && NSE_VAS_ORDERED_ITEM[routerType]) {
-                await addOscChildRevenueLine(lines, osc, NSE_VAS_ORDERED_ITEM[routerType], diff(num(pricing.router), 0), 0, period);
-            }
-
-            const newInstallOtc = num(pricing.install || pricing.Router_otc || pricing.modemCharges);
-            if (newInstallOtc > 0) {
-                await addOscChildRevenueLine(lines, osc, "SAMSS-OT-INS", diff(newInstallOtc, 0), 0, period);
-            }
-            continue;
-        }
-    }
-
-    // Step 4 — return all child revenue lines
-    return [...lines.values()];
-}
-
-async function buildRouterAmcChildRevenuePayload(amcPrice) {
-    let quote = amcPrice;
-    if (!quote) return [];
-    if (typeof quote === "string" || quote?.$oid) {
-        quote = await RouterAmc.findById(quote.$oid || quote).lean();
-    }
-    if (!quote?.pairDetails?.length) return [];
-
-    const period = quote.contractPeriod || 1;
-    const osc = getNseOscProductDetails();
-    const lines = new Map();
-    const num = (v) => parseFloat(v) || 0;
-
-    for (const pair of quote.pairDetails) {
-        const arc = num(pair.proposedDetails?.arc);
-        if (!arc) continue;
-        await addOscChildRevenueLine(lines, osc, ROUTER_AMC_ORDERED_ITEM, 0, arc, period);
-    }
-
-    return [...lines.values()];
-}
-
-async function buildChildRevenueByProduct(product, quote) {
-    if (product === "New") {
-        return buildNewChildRevenuePayload(quote);
-    }
-    if (product === "Router AMC") {
-        return buildRouterAmcChildRevenuePayload(quote);
-    }
-    return buildModifyChildRevenuePayload(quote);
-}
-
-async function patchSalesOrderWithRetry(url, payload, retries = 3, delay = 2000) {
-    try {
-        return await axios.patch(url, payload, oppConfig);
-    } catch (error) {
-        const errorMessage =
-            error?.response?.data?.message ||
-            error?.response?.data ||
-            error.message;
-
-        if (
-            retries > 1 &&
-            typeof errorMessage === "string" &&
-            errorMessage.includes("Another user is updating")
-        ) {
-            await new Promise((resolve) => setTimeout(resolve, delay));
-            return patchSalesOrderWithRetry(url, payload, retries - 1, delay);
-        }
-        throw error;
-    }
-}
-
-async function createOscInProgressInternal(opportunityDB, cancelStatus = false) {
-    if (Object.prototype.hasOwnProperty.call(opportunityDB, "opportunityOscStatus")) {
-        return opportunityDB;
-    }
-
-    const { reqId, opportunityId, updateOpportunityPricePayload, createOpportunityPayload } = opportunityDB;
-    const childRevenue = createOpportunityPayload?.ChildRevenue || [];
-    const revenueLines = cancelStatus === true
-        ? childRevenue
-        : (updateOpportunityPricePayload?.length ? updateOpportunityPricePayload : childRevenue);
-
-    if (!revenueLines.length) {
-        throw new Error("No ChildRevenue lines found to create OSC status");
-    }
-
-    const orderDate = new Date(opportunityDB.createdDate);
-    const validityDate = new Date(orderDate);
-    validityDate.setDate(orderDate.getDate() + 30);
-    const QuoteValidityDate_c = validityDate.toISOString().split("T")[0];
-
-    const salesOrderLines = revenueLines.map((item, index) => ({
-        OptyId: opportunityId,
-        InventoryOrgId: item.ProdGroupId,
-        ProdGroupId_c: item.ProdGroupId,
-        Quantity: item.Quantity || 1,
-        Amount: item.UnitPrice,
-        ExternalOrderLineNumber: index + 1,
-        DataCenterLocation_c: null,
-        OEM_c: null,
-        CurrencyCode: "INR",
-        ProductType_c: "Sify Service",
-        TCV_c: item.TCV_c,
-        PricingModel_c: item.PricingModel_c || "Sify Price List",
-        LineSource_c: "OSP",
-        MarginPercentage_c: null,
-        NoOfRacks_c: null,
-        TotalPowerDensityInKW_c: null,
-        RFSDate_c: null,
-    }));
-
-    const OrderTotal = revenueLines.reduce((sum, item) => sum + (item.UnitPrice || 0), 0);
-    const QuoteTCV_c = revenueLines.reduce((sum, item) => sum + (item.TCV_c || 0), 0);
-    const quoteName = opportunityDB.createOpportunityResponse?.Name || createOpportunityPayload?.Name;
-
-    const oscPayload = {
-        CurrencyCode: "INR",
-        Name: quoteName,
-        OptyId: opportunityId,
-        OrderTotal,
-        QuoteTCV_c,
-        SoldCustomerPartyId: createOpportunityPayload?.TargetPartyId,
-        XXSF_QuoteNumber_c: quoteName,
-        VersionNumber: 1,
-        SourceInternalSystem_c: "OSP",
-        Status: "In Progress",
-        QuoteValidityDate_c,
-        SalesOrderLine: salesOrderLines,
-    };
-
-    const salesOrderUrl = `${process.env.OPPORTUNITY_BASE_URL}/crmRestApi/resources/11.13.18.05/salesOrders`;
-    oppLogInfo("OSC_IN_PROGRESS_ORACLE_POST", {
-        reqId,
-        opportunityId,
-        opportunityNo: opportunityDB.opportunityNo,
-        lineCount: revenueLines.length,
-        orderTotal: OrderTotal,
-        quoteTCV: QuoteTCV_c,
-        childRevenue: summarizeChildRevenue(revenueLines),
-    });
-    const oscRes = await axios.post(salesOrderUrl, oscPayload, oppConfig);
-    oppLogInfo("OSC_IN_PROGRESS_ORACLE_SUCCESS", {
-        reqId,
-        opportunityId,
-        opportunityNo: opportunityDB.opportunityNo,
-        OrderHeaderId: oscRes.data?.OrderHeaderId,
-        oracleStatus: oscRes.status,
-    });
-
-    await networkDB.collection("opportunity").updateOne(
-        { reqId: parseInt(reqId) },
-        {
-            $set: {
-                opportunityOscStatus: "In Progress",
-                createOscPayload: oscPayload,
-                createOscResponse: oscRes.data,
-                OrderHeaderId: oscRes.data.OrderHeaderId,
-                updatedDate: moment().format("YYYY-MM-DDTHH:mm:ss.SSSZ"),
+        oppLogInfo("CREATE_STEP_KEY_CONTACT_READ", {
+            reqId,
+            partyNo,
+            primaryContactPartyId,
+            quoteContact: {
+                firstName: contactFirstName || null,
+                lastName: contactLastName || null,
+                email: contactEmail || null,
+                phone: contactPhoneNumber1 || null,
             },
+        });
+
+        let keyContactId = null;
+        let contactSource = null;
+
+        if (contactFirstName && contactLastName && contactEmail && contactPhoneNumber1) {
+            const existingContact = await db.collection("keycontactids").findOne({
+                contactFirstName,
+                contactLastName,
+                contactPhoneNumber1,
+                contactEmail,
+                ebsAccountNo: String(ebsAcc),
+            });
+
+            if (existingContact?.responseData?.PartyId) {
+                keyContactId = existingContact.responseData.PartyId;
+                contactSource = "existing";
+            } else {
+                try {
+                    const contactUrl =
+                        `${process.env.OPPORTUNITY_BASE_URL}/crmCommonApi/resources/11.12.1.0/contacts?onlyData=true&fields=ContactName,PartyId,AccountName,EmailAddress,OverallPrimaryFormattedPhoneNumber`;
+                    const contactRes = await axios.post(contactUrl, {
+                        FirstName: contactFirstName,
+                        LastName: contactLastName,
+                        MiddleName: "",
+                        Type: "Partner",
+                        AccountPartyId: String(targetPartyId),
+                        PersonDEO_JobTitle_c: "SER",
+                        MobileCountryCode: "91",
+                        MobileNumber: contactPhoneNumber1,
+                        EmailAddress: contactEmail,
+                        WorkPhoneCountryCode: "91",
+                        WorkPhoneNumber: contactPhoneNumber2 || contactPhoneNumber1,
+                    }, oppConfig);
+
+                    keyContactId = contactRes.data.PartyId;
+                    contactSource = "new";
+
+                    await db.collection("keycontactids").insertOne({
+                        contactFirstName,
+                        contactLastName,
+                        contactPhoneNumber1,
+                        contactPhoneNumber2,
+                        contactEmail,
+                        ebsAccountNo: String(ebsAcc),
+                        responseData: contactRes.data,
+                        reqId,
+                        createdAt: new Date(),
+                    });
+                } catch (error) {
+                    oppLogError("CREATE_STEP_KEY_CONTACT_CREATE_ERROR", error, { reqId, contactEmail });
+                }
+            }
         }
-    );
 
-    return networkDB.collection("opportunity").findOne({ reqId: parseInt(reqId) });
-}
+        if (!keyContactId && primaryContactPartyId) {
+            keyContactId = primaryContactPartyId;
+            contactSource = "primary";
+        }
 
-async function updateOscStatusInternal(opportunityDB, poInHand = false) {
-    const { reqId, OrderHeaderId } = opportunityDB;
-    if (!OrderHeaderId) {
-        throw new Error("OrderHeaderId not found — run OscInProgress first");
+        if (!keyContactId) {
+            keyContactId = process.env.OPP_DEFAULT_KEY_CONTACT_ID || "300000675978293";
+            contactSource = "fallback";
+        }
+
+        oppLogInfo("CREATE_STEP_KEY_CONTACT_RESOLVED", { reqId, contactSource, keyContactId });
+
+        return { keyContactId };
     }
-
-    const newStatus = poInHand ? "Order To ERP" : "Proposal Generated";
-    const updateOscPayload = { Status: newStatus };
-    const salesOrderUrl =
-        `${process.env.OPPORTUNITY_BASE_URL}/crmRestApi/resources/11.13.18.05/salesOrders/${OrderHeaderId}`;
-
-    oppLogInfo("OSC_STATUS_PATCH_START", {
-        reqId,
-        OrderHeaderId,
-        newStatus,
-        poInHand,
-        opportunityNo: opportunityDB.opportunityNo,
-    });
-    const oscRes = await patchSalesOrderWithRetry(salesOrderUrl, updateOscPayload);
-    oppLogInfo("OSC_STATUS_PATCH_SUCCESS", {
-        reqId,
-        OrderHeaderId,
-        newStatus,
-        oracleStatus: oscRes.status,
-    });
-
-    await networkDB.collection("opportunity").updateOne(
-        { reqId: parseInt(reqId) },
-        {
-            $set: {
-                opportunityOscStatus: newStatus,
-                updateOscPayload,
-                updateOscResponse: oscRes.data,
-                updatedDate: moment().format("YYYY-MM-DDTHH:mm:ss.SSSZ"),
-            },
-        }
-    );
-
-    return oscRes.data;
-}
-
-async function postPoDocInternal(opportunityNo, fileName, poDocumentUrl) {
-    oppLogInfo("PO_DOC_UPLOAD_START", { opportunityNo, fileName, poDocumentUrl });
-    const response = await axios.get(poDocumentUrl, { responseType: "arraybuffer" });
-    const payload = {
-        FileName: fileName,
-        UploadedFileContentType: "application/pdf",
-        Title: "PO Document",
-        FileContents: Buffer.from(response.data, "binary").toString("base64"),
-    };
-    const attachmentUrl =
-        `${process.env.OPPORTUNITY_BASE_URL}/salesApi/resources/11.12.1.0/opportunities/${opportunityNo}/child/Attachment`;
-    const uploadRes = await axios.post(attachmentUrl, payload, oppConfig);
-    oppLogInfo("PO_DOC_UPLOAD_SUCCESS", {
-        opportunityNo,
-        fileName,
-        oracleStatus: uploadRes.status,
-    });
-    return uploadRes;
-}
-
-exports.createOpportunity = async (req, res, next) => {
-    const { reqId, product, ebsAccountNo } = req.body;
-    oppLogInfo("CREATE_OPPORTUNITY_START", oppContext(req, { reqId, product, ebsAccountNo }));
 
     try {
+        if (!reqId || !product) {
+            return opportunityError(res, {
+                message: "reqId and product are required",
+                details: { field: !reqId ? "reqId" : "product" },
+            });
+        }
 
-        // STEP 1: Validate product and get quote model
+        if (!isValidProduct(product)) {
+            return opportunityError(res, {
+                message: "Invalid product type",
+                details: { reqId, product, step: "VALIDATION", validProducts: VALID_PRODUCTS },
+            });
+        }
+
+        // Step 1 — load quote by product + reqId
         let quote;
         try {
-            const Model = getProductModelMap()[product];
-            if (!Model) {
-                oppLogError("CREATE_OPPORTUNITY_FAIL", new Error("Invalid product type"), oppContext(req, { reqId, product }));
-                return res.status(400).json({ error: "Invalid product type" });
+            const quoteResult = await loadQuote(product, reqId);
+            if (quoteResult.error) {
+                oppLogError(
+                    "CREATE_OPPORTUNITY_FAIL",
+                    new Error(quoteResult.error === "INVALID_PRODUCT" ? "Invalid product type" : "Quote not found"),
+                    oppContext(req, { reqId, product })
+                );
+                return opportunityError(res, quoteLoadErrorPayload(quoteResult, { reqId, product }));
             }
-            quote = await Model.findOne({ reqId: reqId });
-            if (!quote) {
-                oppLogError("CREATE_OPPORTUNITY_FAIL", new Error("Quote not found"), oppContext(req, { reqId, product }));
-                return res.status(404).json({ error: "Quote not found for reqId" });
-            }
+            ({ quote } = quoteResult);
             oppLogInfo("CREATE_STEP_QUOTE_LOADED", { reqId, product, ebsAccountNo: quote.ebsAccountNo });
         } catch (error) {
             oppLogError("CREATE_STEP_QUOTE_ERROR", error, oppContext(req, { reqId, product }));
-            return res.status(500).json({ error: "Failed to fetch quote" });
+            return opportunityError(res, {
+                message: "Failed to fetch quote",
+                details: { reqId, product, step: "QUOTE_LOAD" },
+            });
         }
 
-        // STEP 2: Get Opportunity Data (Sales Method & Stage)
+        // Step 2 — block duplicate opportunity for same reqId
+        const existingOpp = await findOpportunityByReqId(reqId);
+        const existingOpportunityId = quote.opportunityId || existingOpp?.opportunityId;
+        const existingOpportunityNo = quote.opportunityNo || existingOpp?.opportunityNo;
+
+        if (existingOpportunityId || existingOpportunityNo) {
+            oppLogInfo("CREATE_OPPORTUNITY_DUPLICATE", {
+                reqId,
+                opportunityId: existingOpportunityId,
+                opportunityNo: existingOpportunityNo,
+            });
+            return opportunityError(res, {
+                message: "Opportunity already exists for this reqId. Use updateOpportunityPrice to sync price changes.",
+                details: {
+                    reqId,
+                    opportunityId: existingOpportunityId,
+                    opportunityNo: existingOpportunityNo,
+                    step: "DUPLICATE_CHECK",
+                },
+            });
+        }
+
         let opportunityData;
         try {
-            opportunityData = await networkDB.collection("opportunitydatas").findOne({
-                salesStages: "01 - Qualified Lead",
-                salesMethodName: product === "prospect" ? "Online Sales Process" : "Online Sales Process Expansion",
-            });
+            opportunityData = await getSalesStage(
+                "01 - Qualified Lead",
+                product === "prospect" ? SALES_METHOD_PROSPECT : SALES_METHOD_EXPANSION
+            );
             if (!opportunityData) {
                 oppLogError("CREATE_OPPORTUNITY_FAIL", new Error("Sales Method and Stage data not found"), { reqId, product });
-                return res.status(500).json({ error: "Sales Method and Stage data not found" });
+                return opportunityError(res, {
+                    message: "Sales Method and Stage data not found",
+                    details: { reqId, product, step: "SALES_STAGE_LOOKUP" },
+                });
             }
             oppLogInfo("CREATE_STEP_SALES_STAGE", {
                 reqId,
@@ -632,117 +287,109 @@ exports.createOpportunity = async (req, res, next) => {
             });
         } catch (error) {
             oppLogError("CREATE_STEP_SALES_STAGE_ERROR", error, { reqId, product });
-            return res.status(500).json({ error: "Failed to fetch opportunity data" });
+            return opportunityError(res, {
+                message: "Failed to fetch opportunity data",
+                details: { reqId, product, step: "SALES_STAGE_LOOKUP" },
+            });
         }
 
-        // STEP 3: Get Product Details (GTM Number)
         let gtmNo;
         try {
-            const companyName = "Sify Technologes Limited";
-            const productDetails = await networkDB.collection("oscproductdetails").findOne({ company: companyName });
-            if (!productDetails || !productDetails.gtmNo) {
-                oppLogError("CREATE_OPPORTUNITY_FAIL", new Error("GTM Number not found"), { reqId, companyName });
-                return res.status(500).json({ error: "Product details/GTM Number not found" });
+            const gtmResult = await fetchGtmNumber();
+            if (gtmResult.error) {
+                oppLogError("CREATE_OPPORTUNITY_FAIL", new Error("GTM Number not found"), { reqId, companyName: gtmResult.companyName });
+                return opportunityError(res, {
+                    message: "Product details/GTM Number not found",
+                    details: { reqId, step: "GTM_LOOKUP" },
+                });
             }
-            gtmNo = productDetails.gtmNo;
+            gtmNo = gtmResult.gtmNo;
             oppLogInfo("CREATE_STEP_GTM_LOADED", { reqId, gtmNo });
         } catch (error) {
             oppLogError("CREATE_STEP_GTM_ERROR", error, { reqId });
-            return res.status(500).json({ error: "Failed to fetch product details" });
+            return opportunityError(res, {
+                message: "Failed to fetch product details",
+                details: { reqId, step: "GTM_LOOKUP" },
+            });
         }
 
-        // STEP 4: Fetch customer party identifiers from EBS
-        let targetPartyId = '300000001718016';
-        let partyNo = '981935';
-        let oscpartyNo = '71725';
-        // let oracalDb;
-        // try {
-        //     oracalDb = await oracledb.getConnection({
-        //         user: process.env.ORACAL_USERNAME,
-        //         password: process.env.ORACAL_PASSWORD,
-        //         connectString: process.env.ORACAL_CONNECTIONSTRING,
-        //     });
-        //     const customerQuery = `
-        //         SELECT OSC_PARTY_NUMBER, OSC_PARTY_ID, PARTY_NUMBER FROM xxsify_cust_mast_data_v@bi2apps 
-        //         WHERE customer_code = '${quote.ebsAccountNo}' AND CUSTOMER_STATUS = 'ACTIVE'
-        //     `;
-        //     const customerData = await oracalDb.execute(customerQuery, [], { outFormat: oracledb.OUT_FORMAT_OBJECT });
-        //     if (customerData.rows.length === 0) {
-        //         oppLogError("CREATE_OPPORTUNITY_FAIL", new Error("Customer not found in EBS"), {
-        //             reqId,
-        //             ebsAccountNo: quote.ebsAccountNo,
-        //         });
-        //         return res.status(404).json({ error: "Customer not found in EBS" });
-        //     }
-        //     const row = customerData.rows[0];
-        //     oscpartyNo = row.OSC_PARTY_NUMBER;
-        //     targetPartyId = row.OSC_PARTY_ID;
-        //     partyNo = row.PARTY_NUMBER;
-        //     if (!oscpartyNo || !targetPartyId || !partyNo) {
-        //         oppLogError("CREATE_OPPORTUNITY_FAIL", new Error("Missing party identifiers"), {
-        //             reqId,
-        //             oscpartyNo,
-        //             targetPartyId,
-        //             partyNo,
-        //         });
-        //         return res.status(400).json({ error: "Required customer party identifiers not available" });
-        //     }
-        //     oppLogInfo("CREATE_STEP_EBS_CUSTOMER", {
-        //         reqId,
-        //         ebsAccountNo: quote.ebsAccountNo,
-        //         oscpartyNo,
-        //         targetPartyId,
-        //         partyNo,
-        //     });
-        // } catch (error) {
-        //     oppLogError("CREATE_STEP_EBS_ERROR", error, { reqId, ebsAccountNo: quote?.ebsAccountNo });
-        //     return res.status(500).json({ error: "Failed to fetch customer identifiers from EBS" });
-        // } finally {
-        //     if (oracalDb) {
-        //         try {
-        //             await oracalDb.close();
-        //         } catch (closeError) {
-        //             oppLogError("CREATE_ORACLE_CONN_CLOSE_ERROR", closeError, { reqId });
-        //         }
-        //     }
-        // }
+        let targetPartyId;
+        let partyNo;
+        let oscpartyNo;
+        try {
+            const ebsResult = await fetchEbsPartyIds(quote.ebsAccountNo);
+            if (ebsResult.error) {
+                oppLogError("CREATE_OPPORTUNITY_FAIL", new Error("Customer not found in EBS"), {
+                    reqId,
+                    ebsAccountNo: quote.ebsAccountNo,
+                });
+                return opportunityError(res, {
+                    message: "Customer not found in EBS",
+                    details: { reqId, ebsAccountNo: quote.ebsAccountNo, step: "EBS_CUSTOMER" },
+                });
+            }
+            ({ targetPartyId, partyNo, oscpartyNo } = ebsResult);
+            // temp values for testing
+            targetPartyId = "300000632255443";
+            oscpartyNo = "202156";
+            if (!oscpartyNo || !targetPartyId || !partyNo) {
+                return opportunityError(res, {
+                    message: "Required customer party identifiers not available",
+                    details: { reqId, oscpartyNo, targetPartyId, partyNo, step: "EBS_CUSTOMER" },
+                });
+            }
+            oppLogInfo("CREATE_STEP_EBS_CUSTOMER", {
+                reqId,
+                ebsAccountNo: quote.ebsAccountNo,
+                oscpartyNo,
+                targetPartyId,
+                partyNo,
+            });
+        } catch (error) {
+            oppLogError("CREATE_STEP_EBS_ERROR", error, { reqId, ebsAccountNo: quote?.ebsAccountNo });
+            return opportunityError(res, {
+                message: "Failed to fetch customer identifiers from EBS",
+                details: { reqId, step: "EBS_CUSTOMER" },
+            });
+        }
 
-        // STEP 5: Get Owner Resource Party ID from Oracle AccountTeam
-        let ownerResourcePartyId = '100000000572704';
-        // try {
-        //     const oracleApiUrl = `${process.env.OPPORTUNITY_BASE_URL}/crmRestApi/resources/11.13.18.05/accounts/${oscpartyNo}/child/AccountTeam?onlyData=true&fields=ResourceId,OwnerFlag`;
-        //     const oracleApiResponse = await axios.get(oracleApiUrl, oppConfig);
-        //     const ownerResource = oracleApiResponse.data.items?.find(member => member.OwnerFlag === "true");
-        //     if (!ownerResource || !ownerResource.ResourceId) {
-        //         oppLogError("CREATE_OPPORTUNITY_FAIL", new Error("Owner Resource not found"), { reqId, oscpartyNo });
-        //         return res.status(400).json({ error: "Owner Resource Party ID not found in AccountTeam" });
-        //     }
-        //     ownerResourcePartyId = ownerResource.ResourceId;
-        //     oppLogInfo("CREATE_STEP_OWNER_RESOURCE", { reqId, ownerResourcePartyId, oscpartyNo });
-        // } catch (error) {
-        //     oppLogError("CREATE_STEP_OWNER_RESOURCE_ERROR", error, { reqId, oscpartyNo });
-        //     return res.status(500).json({ error: "Failed to fetch Owner Resource Party ID" });
-        // }
+        let ownerResourcePartyId;
+        try {
+            const ownerResult = await fetchOwnerResourcePartyId(oscpartyNo);
+            if (ownerResult.error) {
+                oppLogError("CREATE_OPPORTUNITY_FAIL", new Error("Owner Resource not found"), { reqId, oscpartyNo });
+                return opportunityError(res, {
+                    message: "Owner Resource Party ID not found in AccountTeam",
+                    details: { reqId, oscpartyNo, step: "OWNER_RESOURCE" },
+                });
+            }
+            ({ ownerResourcePartyId } = ownerResult);
+            oppLogInfo("CREATE_STEP_OWNER_RESOURCE", { reqId, ownerResourcePartyId, oscpartyNo });
+        } catch (error) {
+            oppLogError("CREATE_STEP_OWNER_RESOURCE_ERROR", error, { reqId, oscpartyNo });
+            return opportunityError(res, {
+                message: "Failed to fetch Owner Resource Party ID",
+                details: { reqId, step: "OWNER_RESOURCE" },
+            });
+        }
 
-        // STEP 6: Get Key Contact ID from Oracle Accounts API
-
-        let keyContactId = '300000626565450';
-        // try {
-        //     const oracleApiUrl = `${process.env.OPPORTUNITY_BASE_URL}/crmRestApi/resources/latest/accounts?q=OrganizationDEO_XXSF_PartyNumber_c=${partyNo}&onlyData=true&fields=PrimaryContactPartyId`;
-        //     const oracleApiResponse = await axios.get(oracleApiUrl, oppConfig);
-        //     const keyContactData = oracleApiResponse.data.items?.[0];
-        //     if (!keyContactData || !keyContactData.PrimaryContactPartyId) {
-        //         oppLogError("CREATE_OPPORTUNITY_FAIL", new Error("Key Contact ID not found"), { reqId, partyNo });
-        //         return res.status(400).json({ error: "Key Contact ID not found" });
-        //     }
-        //     keyContactId = keyContactData.PrimaryContactPartyId;
-        //     oppLogInfo("CREATE_STEP_KEY_CONTACT", { reqId, keyContactId, partyNo });
-        // } catch (error) {
-        //     oppLogError("CREATE_STEP_KEY_CONTACT_ERROR", error, { reqId, partyNo });
-        //     return res.status(500).json({ error: "Failed to fetch Key Contact ID" });
-        // }
-
-        // STEP 7: Build ChildRevenue price payload by product type
+        let keyContactId;
+        try {
+            const contactResult = await resolveKeyContactId({
+                quoteDoc: quote,
+                productType: product,
+                targetPartyId,
+                partyNo,
+                reqId,
+            });
+            ({ keyContactId } = contactResult);
+        } catch (error) {
+            oppLogError("CREATE_STEP_KEY_CONTACT_ERROR", error, { reqId, partyNo });
+            return opportunityError(res, {
+                message: "Failed to resolve Key Contact ID",
+                details: { reqId, step: "KEY_CONTACT" },
+            });
+        }
 
         let childRevenueItems;
         try {
@@ -754,10 +401,12 @@ exports.createOpportunity = async (req, res, next) => {
             });
         } catch (error) {
             oppLogError("CREATE_STEP_CHILD_REVENUE_ERROR", error, { reqId, product });
-            return res.status(500).json({ error: "Failed to build ChildRevenue payload" });
+            return opportunityError(res, {
+                message: "Failed to build ChildRevenue payload",
+                details: { reqId, product, step: "CHILD_REVENUE_BUILD" },
+            });
         }
 
-        // STEP 8: Build Opportunity Payload (with ChildRevenue)
         let opportunityPayload = {
             ProposalId_c: reqId,
             SalesMethodId: opportunityData.salesMethodId,
@@ -775,7 +424,7 @@ exports.createOpportunity = async (req, res, next) => {
             product,
             opportunityPayload,
         });
-        // STEP 9: Create Opportunity in Oracle ERP
+
         let erpResponse;
         try {
             oppLogInfo("CREATE_ORACLE_POST_START", {
@@ -790,7 +439,10 @@ exports.createOpportunity = async (req, res, next) => {
                     reqId,
                     oracleResponse: erpResponse.data,
                 });
-                return res.status(400).json({ error: "Invalid Oracle API response - no OptyId" });
+                return opportunityError(res, {
+                    message: "Invalid Oracle API response - no OptyId",
+                    details: { reqId, step: "ORACLE_CREATE" },
+                });
             }
             oppLogInfo("CREATE_ORACLE_POST_SUCCESS", {
                 reqId,
@@ -799,13 +451,34 @@ exports.createOpportunity = async (req, res, next) => {
                 statusCode: erpResponse.data.StatusCode,
             });
         } catch (error) {
+            const oracleResponse = error?.response?.data;
+            const oracleMessage = typeof oracleResponse === "string"
+                ? oracleResponse
+                : oracleResponse?.detail || oracleResponse?.message || "";
+            const isDuplicate = error?.response?.status === 400
+                && /already an opportunity|MOO-450022/i.test(oracleMessage);
+
             oppLogError("CREATE_ORACLE_POST_ERROR", error, { reqId, product });
-            return res.status(500).json({ error: "Failed to create opportunity in Oracle" });
+
+            if (isDuplicate) {
+                return opportunityError(res, {
+                    message: "Opportunity already exists for this reqId. Use updateOpportunityPrice to sync price changes.",
+                    details: {
+                        reqId,
+                        opportunityName: opportunityPayload.Name,
+                        step: "ORACLE_CREATE",
+                        oracleError: oracleMessage,
+                    },
+                });
+            }
+            return opportunityError(res, {
+                message: "Failed to create opportunity in Oracle",
+                details: { reqId, product, step: "ORACLE_CREATE" },
+            });
         }
 
-        // STEP 10: Update MongoDB Opportunity Collection
         try {
-            await networkDB.collection("opportunity").updateOne(
+            await db.collection("opportunityDetails").updateOne(
                 { reqId: parseInt(quote.reqId) },
                 {
                     $set: {
@@ -834,27 +507,26 @@ exports.createOpportunity = async (req, res, next) => {
                 reqId,
                 opportunityId: erpResponse.data?.OptyId,
             });
-            return res.status(500).json({ error: "Failed to update opportunity collection" });
+            return opportunityError(res, {
+                message: "Failed to update opportunity collection",
+                details: { reqId, step: "MONGO_OPPORTUNITY_SAVE" },
+            });
         }
 
-        // STEP 11: Update Quote Collection
         try {
-            const Model = getProductModelMap()[product];
-            await Model.updateOne(
-                { reqId },
-                {
-                    $set: {
-                        statusCode: erpResponse.data.StatusCode,
-                        opportunityNo: erpResponse.data.OptyNumber,
-                        opportunityId: erpResponse.data.OptyId,
-                        opportunityStatus: "Qualified Lead"
-                    }
-                }
-            );
+            await updateQuoteByProduct(product, reqId, {
+                statusCode: erpResponse.data.StatusCode,
+                opportunityNo: erpResponse.data.OptyNumber,
+                opportunityId: erpResponse.data.OptyId,
+                opportunityStatus: "Qualified Lead",
+            });
             oppLogInfo("CREATE_QUOTE_UPDATED", { reqId, product, opportunityStatus: "Qualified Lead" });
         } catch (error) {
             oppLogError("CREATE_QUOTE_UPDATE_ERROR", error, { reqId, product });
-            return res.status(500).json({ error: "Failed to update quote collection" });
+            return opportunityError(res, {
+                message: "Failed to update quote collection",
+                details: { reqId, product, step: "MONGO_QUOTE_UPDATE" },
+            });
         }
 
         oppLogInfo("CREATE_OPPORTUNITY_SUCCESS", {
@@ -865,37 +537,68 @@ exports.createOpportunity = async (req, res, next) => {
             childRevenue: summarizeChildRevenue(childRevenueItems),
         });
 
-        return res.status(200).json({
-            opportunityId: erpResponse.data.OptyId,
-            opportunityNo: erpResponse.data.OptyNumber,
-            childRevenueItems,
-            message: "Opportunity created successfully"
+        return opportunitySuccess(res, {
+            message: "Opportunity created successfully",
+            data: {
+                reqId: parseInt(reqId),
+                product,
+                opportunityId: erpResponse.data.OptyId,
+                opportunityNo: erpResponse.data.OptyNumber,
+                opportunityStatus: "Qualified Lead",
+                childRevenueItems,
+            },
         });
 
     } catch (error) {
         oppLogError("CREATE_OPPORTUNITY_UNEXPECTED", error, oppContext(req, { reqId, product }));
-        return res.status(500).json({ error: "Unexpected error creating opportunity" });
+        return opportunityError(res, {
+            message: error.message || "Unexpected error creating opportunity",
+            details: { reqId, product, step: "UNEXPECTED" },
+        });
     }
 }
+
 exports.updateOpportunityPrice = async (req, res) => {
-    const { reqId, product, opportunityNo: bodyOpportunityNo, _id } = req.body;
-    oppLogInfo("UPDATE_PRICE_START", oppContext(req, { reqId, product, opportunityNo: bodyOpportunityNo }));
+    const { reqId } = req.body;
+    oppLogInfo("UPDATE_PRICE_START", oppContext(req, { reqId }));
 
     try {
-
-        // Step 1 — load last saved ChildRevenue payload from Mongo (used for diff on POST)
-        const existingDocument = await networkDB.collection("opportunity").findOne({ reqId: parseInt(reqId) });
-        const opportunityNo = bodyOpportunityNo || existingDocument?.opportunityNo;
-        if (!opportunityNo) {
-            oppLogError("UPDATE_PRICE_FAIL", new Error("opportunityNo not found"), { reqId, product });
-            return res.status(400).json({ error: "opportunityNo not found" });
+        // Step 1 — validate input and load opportunity
+        if (!reqId) {
+            return opportunityError(res, {
+                message: "reqId is required",
+                details: { field: "reqId" },
+            });
         }
 
-        const updateOpportunityPricePayload = existingDocument?.updateOpportunityPricePayload || [];
+        const existingDocument = await findOpportunityByReqId(reqId);
+        if (!existingDocument) {
+            oppLogError("UPDATE_PRICE_FAIL", new Error("Opportunity not found"), { reqId });
+            return opportunityError(res, {
+                message: "Opportunity not found for reqId",
+                details: { reqId, step: "OPPORTUNITY_LOAD" },
+            });
+        }
 
-        // Step 2 — fetch existing ChildRevenue lines from Oracle ERP
-        const childRevenueUrl =
-            `${process.env.OPPORTUNITY_BASE_URL}/crmRestApi/resources/11.13.18.05/opportunities/${opportunityNo}/child/ChildRevenue?onlyData=true&fields=OptyId,OptyNumber,RevnId,RevnNumber,UnitPrice,Quantity,ProdGroupId,ProdGroupName,TCV_c`;
+        const product = existingDocument.product;
+        const opportunityNo = existingDocument.opportunityNo;
+        if (!product) {
+            return opportunityError(res, {
+                message: "product not found on opportunity record",
+                details: { reqId, step: "OPPORTUNITY_LOAD" },
+            });
+        }
+        if (!opportunityNo) {
+            oppLogError("UPDATE_PRICE_FAIL", new Error("opportunityNo not found"), { reqId, product });
+            return opportunityError(res, {
+                message: "opportunityNo not found",
+                details: { reqId, product, step: "OPPORTUNITY_LOAD" },
+            });
+        }
+
+        const updateOpportunityPricePayload = existingDocument.updateOpportunityPricePayload || [];
+
+        const childRevenueUrl = childRevenueListUrl(opportunityNo);
 
         let items = [];
         let status;
@@ -919,20 +622,16 @@ exports.updateOpportunityPrice = async (req, res) => {
             revnIds: items.map((item) => item.RevnId),
         });
 
-        // Step 3 — load quote and build new ChildRevenue payload by product type
-        let quote;
-        if (_id) {
-            quote = _id;
-        } else {
-            const Model = getProductModelMap()[product];
-            if (!Model) {
-                return res.status(400).json({ error: "Invalid product type" });
-            }
-            quote = await Model.findOne({ reqId }).lean();
-            if (!quote) {
-                return res.status(404).json({ error: "Quote not found for reqId" });
-            }
+        // Step 3 — load quote by reqId + product from opportunity record
+        const quoteResult = await loadQuote(product, reqId);
+        if (quoteResult.error) {
+            return opportunityError(res, quoteLoadErrorPayload(quoteResult, {
+                reqId,
+                product,
+                invalidProductMessage: "Invalid product type on opportunity record",
+            }));
         }
+        const { quote } = quoteResult;
 
         const childRevenueItems = await buildChildRevenueByProduct(product, quote);
 
@@ -992,8 +691,7 @@ exports.updateOpportunityPrice = async (req, res) => {
         if (revnIds.length > 0) {
             for (const revnId of revnIds) {
                 oppLogInfo("UPDATE_PRICE_CHILD_REVENUE_DELETE", { reqId, opportunityNo, revnId });
-                const deleteUrl =
-                    `${process.env.OPPORTUNITY_BASE_URL}/crmRestApi/resources/11.13.18.05/opportunities/${opportunityNo}/child/ChildRevenue/${revnId}`;
+                const deleteUrl = childRevenueDeleteUrl(opportunityNo, revnId);
                 const response = await axios.delete(deleteUrl, oppConfig);
                 if (response.status !== 204) {
                     oppLogError("UPDATE_PRICE_CHILD_REVENUE_DELETE_FAIL", new Error("Delete ChildRevenue failed"), {
@@ -1008,7 +706,7 @@ exports.updateOpportunityPrice = async (req, res) => {
         }
 
         // Step 7 — save latest ChildRevenue payload in Mongo for next diff
-        await networkDB.collection("opportunity").updateOne(
+        await db.collection("opportunityDetails").updateOne(
             { reqId: parseInt(reqId) },
             { $set: { updateOpportunityPricePayload: childRevenueItems } }
         );
@@ -1022,31 +720,48 @@ exports.updateOpportunityPrice = async (req, res) => {
             childRevenue: summarizeChildRevenue(childRevenueItems),
         });
 
-        return res.status(200).json({
-            status: "Success",
+        return opportunitySuccess(res, {
             message: "Opportunity price updated successfully",
-            created: diffChildRevenue.length,
-            deleted: revnIds.length,
-            childRevenueItems,
+            data: {
+                reqId: parseInt(reqId),
+                opportunityNo,
+                product,
+                created: diffChildRevenue.length,
+                deleted: revnIds.length,
+                childRevenueItems,
+            },
         });
     } catch (error) {
-        oppLogError("UPDATE_PRICE_UNEXPECTED", error, oppContext(req, { reqId, product }));
-        return res.status(500).json({
-            error: error.message || "Failed to update opportunity price",
+        oppLogError("UPDATE_PRICE_UNEXPECTED", error, oppContext(req, { reqId }));
+        return opportunityError(res, {
+            message: error.message || "Failed to update opportunity price",
+            details: { reqId, step: "UNEXPECTED" },
         });
     }
 };
+
+// ─── 3. OSC IN PROGRESS ──────────────────────────────────────────────────────
+
 exports.OscInProgress = async (req, res) => {
-    const { reqId, cancelStatus } = req.body;
+    const { reqId } = req.body;
+    const cancelStatus = req.body.cancelStatus === true;
     oppLogInfo("OSC_IN_PROGRESS_START", oppContext(req, { reqId, cancelStatus }));
 
     try {
+        if (!reqId) {
+            return opportunityError(res, {
+                message: "reqId is required",
+                details: { field: "reqId" },
+            });
+        }
 
-        // Step 1 — load opportunity from Mongo
-        const opportunityDB = await networkDB.collection("opportunity").findOne({ reqId: parseInt(reqId) });
+        const opportunityDB = await findOpportunityByReqId(reqId);
         if (!opportunityDB) {
             oppLogError("OSC_IN_PROGRESS_FAIL", new Error("Opportunity not found"), { reqId });
-            return res.status(404).json({ error: "Opportunity not found for reqId" });
+            return opportunityError(res, {
+                message: "Opportunity not found for reqId",
+                details: { reqId, step: "OPPORTUNITY_LOAD" },
+            });
         }
 
         if (!opportunityDB.opportunityId || !opportunityDB.opportunityNo) {
@@ -1055,10 +770,12 @@ exports.OscInProgress = async (req, res) => {
                 opportunityId: opportunityDB.opportunityId,
                 opportunityNo: opportunityDB.opportunityNo,
             });
-            return res.status(400).json({ error: "opportunityId or opportunityNo missing" });
+            return opportunityError(res, {
+                message: "opportunityId or opportunityNo missing",
+                details: { reqId, step: "OPPORTUNITY_LOAD" },
+            });
         }
 
-        // Step 2 — skip if OSC status already created
         if (Object.prototype.hasOwnProperty.call(opportunityDB, "opportunityOscStatus")) {
             oppLogInfo("OSC_IN_PROGRESS_SKIPPED", {
                 reqId,
@@ -1066,16 +783,18 @@ exports.OscInProgress = async (req, res) => {
                 opportunityOscStatus: opportunityDB.opportunityOscStatus,
                 OrderHeaderId: opportunityDB.OrderHeaderId,
             });
-            return res.status(200).json({
-                status: "Success",
+            return opportunitySuccess(res, {
                 message: "OSC status already exists",
-                opportunityOscStatus: opportunityDB.opportunityOscStatus,
-                OrderHeaderId: opportunityDB.OrderHeaderId,
+                data: {
+                    reqId: parseInt(reqId),
+                    opportunityNo: opportunityDB.opportunityNo,
+                    opportunityOscStatus: opportunityDB.opportunityOscStatus,
+                    OrderHeaderId: opportunityDB.OrderHeaderId,
+                },
             });
         }
 
-        // Step 3 — create OSC In Progress in Oracle and save in Mongo
-        const updatedOpp = await createOscInProgressInternal(opportunityDB, cancelStatus);
+        const updatedOpp = await createOscInProgress(opportunityDB, cancelStatus);
 
         oppLogInfo("OSC_IN_PROGRESS_SUCCESS", {
             reqId,
@@ -1084,86 +803,117 @@ exports.OscInProgress = async (req, res) => {
             OrderHeaderId: updatedOpp.OrderHeaderId,
         });
 
-        return res.status(200).json({
-            status: "Success",
+        return opportunitySuccess(res, {
             message: "OSC In Progress status created successfully",
-            opportunityOscStatus: updatedOpp.opportunityOscStatus,
-            OrderHeaderId: updatedOpp.OrderHeaderId,
-            data: updatedOpp.createOscResponse,
+            data: {
+                reqId: parseInt(reqId),
+                opportunityNo: updatedOpp.opportunityNo,
+                opportunityOscStatus: updatedOpp.opportunityOscStatus,
+                OrderHeaderId: updatedOpp.OrderHeaderId,
+            },
         });
     } catch (error) {
         oppLogError("OSC_IN_PROGRESS_UNEXPECTED", error, oppContext(req, { reqId, cancelStatus }));
-        return res.status(500).json({ error: error.message || "Unexpected error in OscInProgress" });
+        return opportunityError(res, {
+            message: error.message || "Unexpected error in OscInProgress",
+            details: { reqId, step: "UNEXPECTED" },
+        });
     }
 };
+
+// ─── 4. OSC STATUS UPDATE ────────────────────────────────────────────────────
+
 exports.oscStatusUpdate = async (req, res) => {
-    const { reqId, poInHand } = req.body;
+    const { reqId } = req.body;
+    const poInHand = req.body.poInHand === true;
     oppLogInfo("OSC_STATUS_UPDATE_START", oppContext(req, { reqId, poInHand }));
 
     try {
-
-        // Step 1 — load opportunity from Mongo
-        const opportunityDB = await networkDB.collection("opportunity").findOne({ reqId: parseInt(reqId) });
-        if (!opportunityDB) {
-            oppLogError("OSC_STATUS_UPDATE_FAIL", new Error("Opportunity not found"), { reqId });
-            return res.status(404).json({ error: "Opportunity not found for reqId" });
+        if (!reqId) {
+            return opportunityError(res, {
+                message: "reqId is required",
+                details: { field: "reqId" },
+            });
         }
 
-        // Step 2 — PATCH sales order status in Oracle and save in Mongo
-        const oscData = await updateOscStatusInternal(opportunityDB, poInHand);
+        const opportunityDB = await findOpportunityByReqId(reqId);
+        if (!opportunityDB) {
+            oppLogError("OSC_STATUS_UPDATE_FAIL", new Error("Opportunity not found"), { reqId });
+            return opportunityError(res, {
+                message: "Opportunity not found for reqId",
+                details: { reqId, step: "OPPORTUNITY_LOAD" },
+            });
+        }
+
+        await updateOscStatus(opportunityDB, poInHand);
+        const opportunityOscStatus = poInHand ? "Order To ERP" : "Proposal Generated";
 
         oppLogInfo("OSC_STATUS_UPDATE_SUCCESS", {
             reqId,
             opportunityNo: opportunityDB.opportunityNo,
-            opportunityOscStatus: poInHand ? "Order To ERP" : "Proposal Generated",
+            opportunityOscStatus,
             OrderHeaderId: opportunityDB.OrderHeaderId,
         });
 
-        return res.status(200).json({
-            status: "Success",
+        return opportunitySuccess(res, {
             message: "OSC status updated successfully",
-            opportunityOscStatus: poInHand ? "Order To ERP" : "Proposal Generated",
-            data: oscData,
+            data: {
+                reqId: parseInt(reqId),
+                opportunityNo: opportunityDB.opportunityNo,
+                opportunityOscStatus,
+                OrderHeaderId: opportunityDB.OrderHeaderId,
+            },
         });
     } catch (error) {
         oppLogError("OSC_STATUS_UPDATE_UNEXPECTED", error, oppContext(req, { reqId, poInHand }));
-        return res.status(500).json({ error: error.message || "Unexpected error in oscStatusUpdate" });
+        return opportunityError(res, {
+            message: error.message || "Unexpected error in oscStatusUpdate",
+            details: { reqId, step: "UNEXPECTED" },
+        });
     }
 };
+
+// ─── 5. OSC PROPOSAL ─────────────────────────────────────────────────────────
+
 exports.opportunityOscProposal = async (req, res) => {
-    const { reqId, date } = req.body;
-    oppLogInfo("OSC_PROPOSAL_START", oppContext(req, { reqId, date }));
+    const { reqId } = req.body;
+    oppLogInfo("OSC_PROPOSAL_START", oppContext(req, { reqId }));
 
     try {
+        if (!reqId) {
+            return opportunityError(res, {
+                message: "reqId is required",
+                details: { field: "reqId" },
+            });
+        }
 
-        // Step 1 — load opportunity from Mongo
-        const opportunityDB = await networkDB.collection("opportunity").findOne({ reqId: parseInt(reqId) });
+        const opportunityDB = await findOpportunityByReqId(reqId);
         if (!opportunityDB) {
             oppLogError("OSC_PROPOSAL_FAIL", new Error("Opportunity not found"), { reqId });
-            return res.status(404).json({ error: "Opportunity not found for reqId" });
+            return opportunityError(res, {
+                message: "Opportunity not found for reqId",
+                details: { reqId, step: "OPPORTUNITY_LOAD" },
+            });
         }
 
         const { opportunityNo, product } = opportunityDB;
         if (!opportunityNo) {
             oppLogError("OSC_PROPOSAL_FAIL", new Error("opportunityNo not found"), { reqId });
-            return res.status(400).json({ error: "opportunityNo not found" });
+            return opportunityError(res, {
+                message: "opportunityNo not found",
+                details: { reqId, step: "OPPORTUNITY_LOAD" },
+            });
         }
 
-        // Step 2 — get Proposal Generated sales stage from opportunitydatas
-        const opportunityData = await networkDB.collection("opportunitydatas").findOne({
-            salesStages: "02 - Proposal Generated",
-            salesMethodName: "Online Sales Process Expansion",
-        });
+        const opportunityData = await getSalesStage("02 - Proposal Generated", SALES_METHOD_EXPANSION);
         if (!opportunityData) {
-            return res.status(500).json({ error: "Sales Method and Stage data not found" });
+            return opportunityError(res, {
+                message: "Sales Method and Stage data not found",
+                details: { reqId, step: "SALES_STAGE_LOOKUP" },
+            });
         }
 
-        // Step 3 — proposal submission date (from body or today)
-        const proposalDate = date || new Date().toISOString().split("T")[0];
-
-        // Step 4 — PATCH Oracle opportunity with proposal date and sales stage
-        const opportunityUrl =
-            `${process.env.OPPORTUNITY_BASE_URL}/crmRestApi/resources/11.13.18.05/opportunities/${opportunityNo}`;
+        const proposalDate = new Date().toISOString().split("T")[0];
         const patchPayload = {
             XXSF_ProposalSubmissionDate_c: proposalDate,
             SalesStageId: opportunityData.salesStagesId,
@@ -1172,7 +922,7 @@ exports.opportunityOscProposal = async (req, res) => {
         let oracleRes;
         try {
             oppLogInfo("OSC_PROPOSAL_ORACLE_PATCH_START", { reqId, opportunityNo, patchPayload });
-            oracleRes = await axios.patch(opportunityUrl, patchPayload, oppConfig);
+            oracleRes = await axios.patch(oracleOpportunityUrl(opportunityNo), patchPayload, oppConfig);
             oppLogInfo("OSC_PROPOSAL_ORACLE_PATCH_SUCCESS", {
                 reqId,
                 opportunityNo,
@@ -1180,15 +930,15 @@ exports.opportunityOscProposal = async (req, res) => {
             });
         } catch (error) {
             oppLogError("OSC_PROPOSAL_ORACLE_PATCH_ERROR", error, { reqId, opportunityNo, patchPayload });
-            return res.status(500).json({
-                error: error.response?.data?.message || "Failed to update proposal date in Oracle",
+            return opportunityError(res, {
+                message: error.response?.data?.message || "Failed to update proposal date in Oracle",
+                details: { reqId, opportunityNo, step: "ORACLE_PATCH" },
             });
         }
 
         const proposalSubmissionDate = oracleRes.data?.XXSF_ProposalSubmissionDate_c || proposalDate;
 
-        // Step 5 — save proposal date and status in Mongo (opportunity + quote)
-        await networkDB.collection("opportunity").updateOne(
+        await db.collection("opportunityDetails").updateOne(
             { reqId: parseInt(reqId) },
             {
                 $set: {
@@ -1199,38 +949,27 @@ exports.opportunityOscProposal = async (req, res) => {
             }
         );
 
-        const Model = getProductModelMap()[product];
-        if (Model) {
-            await Model.updateOne(
-                { reqId },
-                { $set: { opportunityStatus: "Proposal Generated" } }
-            );
-        }
+        await updateQuoteByProduct(product, reqId, { opportunityStatus: "Proposal Generated" });
 
-        // Step 6 — create OSC In Progress if not yet created
-        let currentOpp = await networkDB.collection("opportunity").findOne({ reqId: parseInt(reqId) });
+        let currentOpp = await findOpportunityByReqId(reqId);
         if (!Object.prototype.hasOwnProperty.call(currentOpp, "opportunityOscStatus")) {
             try {
-                currentOpp = await createOscInProgressInternal(currentOpp);
+                currentOpp = await createOscInProgress(currentOpp);
             } catch (error) {
                 oppLogError("OSC_PROPOSAL_OSC_IN_PROGRESS_ERROR", error, { reqId, opportunityNo });
             }
         }
 
-        // Step 7 — update OSC status to Proposal Generated
-        let oscUpdateData;
         try {
-            currentOpp = await networkDB.collection("opportunity").findOne({ reqId: parseInt(reqId) });
-            oscUpdateData = await updateOscStatusInternal(currentOpp, false);
+            currentOpp = await findOpportunityByReqId(reqId);
+            await updateOscStatus(currentOpp, false);
         } catch (error) {
             oppLogError("OSC_PROPOSAL_STATUS_UPDATE_ERROR", error, { reqId, opportunityNo });
-            return res.status(500).json({
-                error: error.message || "Failed to update OSC to Proposal Generated",
+            return opportunityError(res, {
+                message: error.message || "Failed to update OSC to Proposal Generated",
+                details: { reqId, opportunityNo, step: "OSC_STATUS_UPDATE" },
             });
         }
-
-        // Step 8 — return updated opportunity data
-        const result = await networkDB.collection("opportunity").findOne({ reqId: parseInt(reqId) });
 
         oppLogInfo("OSC_PROPOSAL_SUCCESS", {
             reqId,
@@ -1239,170 +978,236 @@ exports.opportunityOscProposal = async (req, res) => {
             opportunityOscStatus: "Proposal Generated",
         });
 
-        return res.status(200).json({
-            status: "Success",
+        return opportunitySuccess(res, {
             message: "Opportunity proposal updated successfully",
-            ProposalSubmissionDate: proposalSubmissionDate,
-            opportunityOscStatus: "Proposal Generated",
-            data: result,
-            oscUpdate: oscUpdateData,
+            data: {
+                reqId: parseInt(reqId),
+                opportunityNo,
+                proposalSubmissionDate,
+                opportunityStatus: "Proposal Generated",
+                opportunityOscStatus: "Proposal Generated",
+                OrderHeaderId: currentOpp?.OrderHeaderId || null,
+            },
         });
     } catch (error) {
-        oppLogError("OSC_PROPOSAL_UNEXPECTED", error, oppContext(req, { reqId, date }));
-        return res.status(500).json({ error: error.message || "Unexpected error in opportunityOscProposal" });
+        oppLogError("OSC_PROPOSAL_UNEXPECTED", error, oppContext(req, { reqId }));
+        return opportunityError(res, {
+            message: error.message || "Unexpected error in opportunityOscProposal",
+            details: { reqId, step: "UNEXPECTED" },
+        });
     }
 };
-exports.opportunityOscPoInHand = async (req, res) => {
-    const {
-        reqId,
-        poNumber,
-        fileName,
-        poDocumentUrl,
-        poDate,
-        poValue,
-        contractPeriod,
-        attachmentType,
-    } = req.body;
 
-    oppLogInfo("OSC_PO_IN_HAND_START", oppContext(req, {
-        reqId,
-        poNumber,
-        poDate,
-        poValue,
-        contractPeriod,
-        fileName,
-        hasPoDocumentUrl: Boolean(poDocumentUrl),
-    }));
+// ─── 6. OSC PO IN HAND ───────────────────────────────────────────────────────
+
+exports.opportunityOscPoInHand = async (req, res) => {
+    const { reqId, url } = req.body;
+
+    function readPoFromQuote(quoteDoc, productType) {
+        const poDetails = quoteDoc.poDetails || {};
+        const poDeatils = quoteDoc.poDeatils || {};
+        const p2pLinks = poDeatils.p2pLinks || {};
+        let poNumber = null;
+        let poDate = null;
+
+        if (productType === "New" || productType === "Migrate") {
+            poNumber = poDetails.poRefNo || poDetails.poReferenceNo;
+            poDate = poDetails.poDate;
+        } else if (productType === "Router AMC") {
+            poNumber = poDeatils.poReferenceNo || p2pLinks.poReferenceNo;
+            poDate = poDeatils.poDate || p2pLinks.poDate;
+        } else {
+            poNumber = p2pLinks.poReferenceNo || poDeatils.poReferenceNo || poDetails.poRefNo;
+            poDate = p2pLinks.poDate || poDeatils.poDate || poDetails.poDate;
+        }
+
+        const poValue =
+            quoteDoc.totalPrice ??
+            quoteDoc.total_stl_Price ??
+            (quoteDoc.totalOtc != null && quoteDoc.totalArc != null
+                ? Number(quoteDoc.totalOtc) + Number(quoteDoc.totalArc)
+                : null);
+
+        return {
+            poNumber: poNumber ? String(poNumber) : null,
+            poDate: poDate ? String(poDate) : null,
+            poValue: poValue != null ? Number(poValue) : null,
+            contractPeriod: "1 Year",
+            attachmentType: "Feasbility Report",
+        };
+    }
+
+    oppLogInfo("OSC_PO_IN_HAND_START", oppContext(req, { reqId, hasUrl: Boolean(url) }));
 
     try {
-
-        if (!poNumber) {
-            oppLogError("OSC_PO_IN_HAND_FAIL", new Error("poNumber is required"), { reqId });
-            return res.status(400).json({ error: "poNumber is required" });
+        // Step 1 — validate input
+        if (!reqId) {
+            return opportunityError(res, {
+                message: "reqId is required",
+                details: { field: "reqId" },
+            });
         }
-
-        // Step 1 — load opportunity from Mongo
-        const opportunityDB = await networkDB.collection("opportunity").findOne({ reqId: parseInt(reqId) });
-        if (!opportunityDB) {
-            return res.status(404).json({ error: "Opportunity not found for reqId" });
-        }
-
-        const { opportunityNo, product } = opportunityDB;
-        if (!opportunityNo) {
-            return res.status(400).json({ error: "opportunityNo not found" });
-        }
-
-        // Step 2 — update OSC status to Order To ERP
-        let oscUpdateData;
-        try {
-            oscUpdateData = await updateOscStatusInternal(opportunityDB, true);
-        } catch (error) {
-            oppLogError("OSC_PO_IN_HAND_STATUS_ERROR", error, { reqId, opportunityNo });
-            return res.status(500).json({
-                error: error.message || "Failed to update OSC to Order To ERP",
+        if (!url) {
+            return opportunityError(res, {
+                message: "url is required — PO document must be uploaded",
+                details: { field: "url", step: "VALIDATION" },
             });
         }
 
-        // Step 3 — get PO In Hand sales stage from opportunitydatas
-        const opportunityData = await networkDB.collection("opportunitydatas").findOne({
-            salesStages: "03 - PO In Hand",
-            salesMethodName: "Online Sales Process Expansion",
-        });
-        if (!opportunityData) {
-            return res.status(500).json({ error: "Sales Method and Stage data not found" });
+        // Step 2 — load opportunity + quote
+        const opportunityDB = await findOpportunityByReqId(reqId);
+        if (!opportunityDB) {
+            return opportunityError(res, {
+                message: "Opportunity not found for reqId",
+                details: { reqId, step: "OPPORTUNITY_LOAD" },
+            });
         }
 
-        // Step 4 — post PO document attachment (optional)
-        if (fileName && poDocumentUrl) {
-            try {
-                await postPoDocInternal(opportunityNo, fileName, poDocumentUrl);
-            } catch (error) {
-                oppLogError("OSC_PO_IN_HAND_DOC_UPLOAD_ERROR", error, { reqId, opportunityNo, fileName });
-            }
+        const { opportunityNo, product } = opportunityDB;
+        if (!opportunityNo || !product) {
+            return opportunityError(res, {
+                message: !opportunityNo ? "opportunityNo not found" : "product not found on opportunity record",
+                details: { reqId, step: "OPPORTUNITY_LOAD" },
+            });
         }
 
-        // Step 5 — PATCH Oracle opportunity with PO details
-        const opportunityUrl =
-            `${process.env.OPPORTUNITY_BASE_URL}/crmRestApi/resources/11.13.18.05/opportunities/${opportunityNo}`;
+        const quoteResult = await loadQuote(product, reqId);
+        if (quoteResult.error) {
+            return opportunityError(res, quoteLoadErrorPayload(quoteResult, {
+                reqId,
+                product,
+                invalidProductMessage: "Invalid product type on opportunity record",
+            }));
+        }
+        const { quote } = quoteResult;
+
+        // Step 3 — read PO number, date, value from quote
+        const poFromQuote = readPoFromQuote(quote, product);
+        const { poNumber, poDate, poValue, contractPeriod, attachmentType } = poFromQuote;
+        const fileName = "OSPILL_" + reqId + ".pdf";
+
+        if (!poNumber) {
+            return opportunityError(res, {
+                message: "PO reference not found on quote",
+                details: { reqId, product, step: "PO_DETAILS_LOOKUP" },
+            });
+        }
+        if (poValue == null || Number.isNaN(poValue)) {
+            return opportunityError(res, {
+                message: "PO value (totalPrice) not found on quote",
+                details: { reqId, product, step: "PO_DETAILS_LOOKUP" },
+            });
+        }
+
+        oppLogInfo("OSC_PO_IN_HAND_QUOTE_PO", { reqId, product, poNumber, poDate, poValue, contractPeriod });
+
+        // Step 4 — OSC status → Order To ERP
+        try {
+            await updateOscStatus(opportunityDB, true);
+        } catch (error) {
+            oppLogError("OSC_PO_IN_HAND_STATUS_ERROR", error, { reqId, opportunityNo });
+            return opportunityError(res, {
+                message: error.message || "Failed to update OSC to Order To ERP",
+                details: { reqId, opportunityNo, step: "OSC_STATUS_UPDATE" },
+            });
+        }
+
+        // Step 5 — upload PO document to Oracle (required)
+        try {
+            await postPoDoc(opportunityNo, fileName, url);
+            oppLogInfo("OSC_PO_IN_HAND_DOC_UPLOAD_SUCCESS", { reqId, opportunityNo, fileName, url });
+        } catch (error) {
+            oppLogError("OSC_PO_IN_HAND_DOC_UPLOAD_ERROR", error, { reqId, opportunityNo, fileName, url });
+            return opportunityError(res, {
+                message: error.response?.data?.message || error.message || "Failed to upload PO document to Oracle",
+                details: { reqId, opportunityNo, fileName, step: "PO_DOC_UPLOAD" },
+            });
+        }
+
+        // Step 6 — PATCH Oracle opportunity (PO fields + sales stage)
+        const salesStage = await getSalesStage("03 - PO In Hand", SALES_METHOD_EXPANSION);
+        if (!salesStage) {
+            return opportunityError(res, {
+                message: "Sales Method and Stage data not found",
+                details: { reqId, step: "SALES_STAGE_LOOKUP" },
+            });
+        }
+
+        const poDateOracle = moment(poDate, "DD-MMM-YY").format("YYYY-MM-DD");
         const patchPayload = {
             PONumber_c: poNumber,
-            PODate_c: poDate,
+            PODate_c: poDateOracle,
             POValue_c: poValue,
-            ContractPeriod_c: contractPeriod || "1 Year",
-            AttachmentType_c: attachmentType || "Feasbility Report",
-            SalesStageId: opportunityData.salesStagesId,
+            ContractPeriod_c: contractPeriod,
+            AttachmentType_c: attachmentType,
+            SalesStageId: salesStage.salesStagesId,
         };
 
         let oracleRes;
         try {
             oppLogInfo("OSC_PO_IN_HAND_ORACLE_PATCH_START", { reqId, opportunityNo, patchPayload });
-            oracleRes = await axios.patch(opportunityUrl, patchPayload, oppConfig);
-            oppLogInfo("OSC_PO_IN_HAND_ORACLE_PATCH_SUCCESS", {
-                reqId,
-                opportunityNo,
-                poRefNo: oracleRes.data?.PONumber_c || poNumber,
-            });
+            oracleRes = await axios.patch(oracleOpportunityUrl(opportunityNo), patchPayload, oppConfig);
         } catch (error) {
             oppLogError("OSC_PO_IN_HAND_ORACLE_PATCH_ERROR", error, { reqId, opportunityNo, patchPayload });
-            return res.status(500).json({
-                error: error.response?.data?.message || "Failed to update PO details in Oracle",
+            return opportunityError(res, {
+                message: error.response?.data?.message || "Failed to update PO details in Oracle",
+                details: { reqId, opportunityNo, step: "ORACLE_PATCH", oracleStatus: error.response?.status },
             });
         }
 
-        // Step 6 — save PO details and status in Mongo (opportunity + quote)
-        await networkDB.collection("opportunity").updateOne(
+        const poRefNo = oracleRes.data?.PONumber_c || poNumber;
+        const savedPoDate = oracleRes.data?.PODate_c || poDate;
+        const savedPoValue = oracleRes.data?.POValue_c || poValue;
+
+        // Step 7 — save PO details in Mongo (opportunity + quote)
+        await db.collection("opportunityDetails").updateOne(
             { reqId: parseInt(reqId) },
             {
                 $set: {
-                    poRefNo: oracleRes.data?.PONumber_c || poNumber,
-                    poDate: oracleRes.data?.PODate_c || poDate,
-                    totalARC: oracleRes.data?.POValue_c || poValue,
+                    poRefNo,
+                    poDate: savedPoDate,
+                    totalARC: savedPoValue,
                     opportunityStatus: "PO in Hand",
                     opportunityOscStatus: "Order To ERP",
                     updatedDate: moment().format("YYYY-MM-DDTHH:mm:ss.SSSZ"),
                 },
             }
         );
+        await updateQuoteByProduct(product, reqId, { opportunityStatus: "PO in Hand" });
 
-        const Model = getProductModelMap()[product];
-        if (Model) {
-            await Model.updateOne(
-                { reqId },
-                { $set: { opportunityStatus: "PO in Hand" } }
-            );
-        }
-
-        // Step 7 — return updated opportunity data
-        const result = await networkDB.collection("opportunity").findOne({ reqId: parseInt(reqId) });
-
-        oppLogInfo("OSC_PO_IN_HAND_SUCCESS", {
-            reqId,
-            opportunityNo,
-            poNumber,
-            poValue,
-            opportunityOscStatus: "Order To ERP",
-            opportunityStatus: "PO in Hand",
-        });
-
-        return res.status(200).json({
-            status: "Success",
+        return opportunitySuccess(res, {
             message: "Opportunity PO in Hand updated successfully",
-            opportunityOscStatus: "Order To ERP",
-            data: result,
-            oscUpdate: oscUpdateData,
+            data: {
+                reqId: parseInt(reqId),
+                opportunityNo,
+                poRefNo,
+                poDate: savedPoDate,
+                poValue: savedPoValue,
+                contractPeriod,
+                attachmentType,
+                opportunityStatus: "PO in Hand",
+                opportunityOscStatus: "Order To ERP",
+                poDocumentUploaded: true,
+                fileName,
+                OrderHeaderId: opportunityDB.OrderHeaderId || null,
+            },
         });
     } catch (error) {
-        oppLogError("OSC_PO_IN_HAND_UNEXPECTED", error, oppContext(req, { reqId, poNumber }));
-        return res.status(500).json({ error: error.message || "Unexpected error in opportunityOscPoInHand" });
+        oppLogError("OSC_PO_IN_HAND_UNEXPECTED", error, oppContext(req, { reqId }));
+        return opportunityError(res, {
+            message: error.message || "Unexpected error in opportunityOscPoInHand",
+            details: { reqId, step: "UNEXPECTED" },
+        });
     }
 };
+
+// ─── 7. GET CANCELLATION TYPES ───────────────────────────────────────────────
 
 exports.getCancellationTypes = async (req, res) => {
     oppLogInfo("GET_CANCELLATION_TYPES_START", oppContext(req));
 
     try {
-        // Step 1 — fetch all cancellation status types from Mongo
-        const statusTypes = await networkDB
+        const statusTypes = await db
             .collection("cancellation_status_types")
             .find({})
             .project({ _id: 0 })
@@ -1410,28 +1215,31 @@ exports.getCancellationTypes = async (req, res) => {
 
         if (!statusTypes?.length) {
             oppLogError("GET_CANCELLATION_TYPES_FAIL", new Error("No cancellation types found"), {});
-            return res.status(404).json({
-                status: "Error",
+            return opportunityError(res, {
                 message: "No cancellation status types found in the database",
+                details: { step: "CANCELLATION_TYPES_LOOKUP" },
             });
         }
 
         oppLogInfo("GET_CANCELLATION_TYPES_SUCCESS", { count: statusTypes.length });
 
-        // Step 2 — return status types list
-        return res.status(200).json({
-            status: "Success",
-            count: statusTypes.length,
-            data: statusTypes,
+        return opportunitySuccess(res, {
+            message: "Cancellation types fetched successfully",
+            data: {
+                count: statusTypes.length,
+                items: statusTypes,
+            },
         });
     } catch (error) {
         oppLogError("GET_CANCELLATION_TYPES_UNEXPECTED", error, oppContext(req));
-        return res.status(500).json({
-            status: "Error",
-            message: "Internal Server Error",
+        return opportunityError(res, {
+            message: error.message || "Internal Server Error",
+            details: { step: "UNEXPECTED" },
         });
     }
 };
+
+// ─── 8. CANCEL OPPORTUNITY ───────────────────────────────────────────────────
 
 exports.opportunityCancel = async (req, res) => {
     const { reqId, opportunityNo: bodyOpportunityNo, statusCode, primaryReason, competitorName } = req.body;
@@ -1450,31 +1258,25 @@ exports.opportunityCancel = async (req, res) => {
                 reqId,
                 opportunityNo: bodyOpportunityNo,
             });
-            return res.status(400).json({
-                status: "Error",
+            return opportunityError(res, {
                 message: "statusCode and primaryReason are required",
+                details: { reqId, field: !statusCode ? "statusCode" : "primaryReason" },
             });
         }
 
         // Step 1 — load opportunity from Mongo (by reqId or opportunityNo)
-        const query = reqId
-            ? { reqId: parseInt(reqId) }
-            : bodyOpportunityNo
-                ? { opportunityNo: String(bodyOpportunityNo) }
-                : null;
-
-        if (!query) {
-            return res.status(400).json({
-                status: "Error",
+        if (!reqId && !bodyOpportunityNo) {
+            return opportunityError(res, {
                 message: "reqId or opportunityNo is required",
+                details: { field: "reqId" },
             });
         }
 
-        const opportunityDB = await networkDB.collection("opportunity").findOne(query);
+        const opportunityDB = await findOpportunity({ reqId, opportunityNo: bodyOpportunityNo });
         if (!opportunityDB) {
-            return res.status(404).json({
-                status: "Error",
+            return opportunityError(res, {
                 message: "Opportunity not found",
+                details: { reqId, opportunityNo: bodyOpportunityNo, step: "OPPORTUNITY_LOAD" },
             });
         }
 
@@ -1488,35 +1290,40 @@ exports.opportunityCancel = async (req, res) => {
                 opportunityNo,
                 currentStage,
             });
-            return res.status(400).json({
-                status: "Error",
+            return opportunityError(res, {
                 message: `Cancellation not allowed at current stage: ${currentStage}`,
+                details: {
+                    reqId: opportunityDB.reqId,
+                    opportunityNo,
+                    currentStage,
+                    step: "STAGE_VALIDATION",
+                },
             });
         }
 
         // Step 3 — validate statusCode and primaryReason from cancellation_status_types
-        const statusTypeDoc = await networkDB.collection("cancellation_status_types").findOne({
+        const statusTypeDoc = await db.collection("cancellation_status_types").findOne({
             status: statusCode,
         });
 
         if (!statusTypeDoc) {
-            return res.status(400).json({
-                status: "Error",
+            return opportunityError(res, {
                 message: `Invalid statusCode: ${statusCode}. Not found in configuration.`,
+                details: { reqId: opportunityDB.reqId, statusCode, step: "STATUS_CODE_VALIDATION" },
             });
         }
 
         if (!statusTypeDoc.reasons?.includes(primaryReason)) {
-            return res.status(400).json({
-                status: "Error",
+            return opportunityError(res, {
                 message: `Invalid primaryReason for status ${statusCode}`,
+                details: { reqId: opportunityDB.reqId, statusCode, primaryReason, step: "REASON_VALIDATION" },
             });
         }
 
         if (statusCode === "LOST" && primaryReason === "RELATIONSHIP" && !competitorName) {
-            return res.status(400).json({
-                status: "Error",
+            return opportunityError(res, {
                 message: "competitorName is required when status is LOST and reason is RELATIONSHIP",
+                details: { reqId: opportunityDB.reqId, statusCode, primaryReason, field: "competitorName" },
             });
         }
 
@@ -1532,9 +1339,6 @@ exports.opportunityCancel = async (req, res) => {
         }
 
         // Step 5 — PATCH Oracle opportunity with cancel details
-        const opportunityUrl =
-            `${process.env.OPPORTUNITY_BASE_URL}/crmRestApi/resources/11.13.18.05/opportunities/${opportunityNo}`;
-
         let oracleRes;
         try {
             oppLogInfo("CANCEL_OPPORTUNITY_ORACLE_PATCH_START", {
@@ -1542,7 +1346,7 @@ exports.opportunityCancel = async (req, res) => {
                 opportunityNo,
                 patchPayload,
             });
-            oracleRes = await axios.patch(opportunityUrl, patchPayload, oppConfig);
+            oracleRes = await axios.patch(oracleOpportunityUrl(opportunityNo), patchPayload, oppConfig);
             oppLogInfo("CANCEL_OPPORTUNITY_ORACLE_PATCH_SUCCESS", {
                 reqId: opportunityDB.reqId,
                 opportunityNo,
@@ -1555,14 +1359,18 @@ exports.opportunityCancel = async (req, res) => {
                 opportunityNo,
                 patchPayload,
             });
-            return res.status(500).json({
-                status: "Error",
+            return opportunityError(res, {
                 message: error.response?.data?.message || "Failed to cancel opportunity in Oracle",
+                details: {
+                    reqId: opportunityDB.reqId,
+                    opportunityNo,
+                    step: "ORACLE_PATCH",
+                },
             });
         }
 
         // Step 6 — save cancel details in Mongo (opportunity + quote)
-        await networkDB.collection("opportunity").updateOne(
+        await db.collection("opportunityDetails").updateOne(
             { opportunityNo: String(opportunityNo) },
             {
                 $set: {
@@ -1575,21 +1383,10 @@ exports.opportunityCancel = async (req, res) => {
             }
         );
 
-        const Model = getProductModelMap()[product];
-        if (Model) {
-            await Model.updateOne(
-                { reqId: opportunityDB.reqId },
-                {
-                    $set: {
-                        statusCode,
-                        opportunityStatus: "Cancelled",
-                    },
-                }
-            );
-        }
-
-        // Step 7 — return updated opportunity data
-        const result = await networkDB.collection("opportunity").findOne({ opportunityNo: String(opportunityNo) });
+        await updateQuoteByProduct(product, opportunityDB.reqId, {
+            statusCode,
+            opportunityStatus: "Cancelled",
+        });
 
         oppLogInfo("CANCEL_OPPORTUNITY_SUCCESS", {
             reqId: opportunityDB.reqId,
@@ -1599,11 +1396,16 @@ exports.opportunityCancel = async (req, res) => {
             competitorName: competitorName || null,
         });
 
-        return res.status(200).json({
-            status: "Success",
+        return opportunitySuccess(res, {
             message: "Opportunity cancelled successfully",
-            data: result,
-            oracleResponse: oracleRes.data,
+            data: {
+                reqId: opportunityDB.reqId,
+                opportunityNo,
+                statusCode,
+                primaryReason,
+                competitorName: competitorName || null,
+                opportunityStatus: "Cancelled",
+            },
         });
     } catch (error) {
         oppLogError("CANCEL_OPPORTUNITY_UNEXPECTED", error, oppContext(req, {
@@ -1612,9 +1414,9 @@ exports.opportunityCancel = async (req, res) => {
             statusCode,
             primaryReason,
         }));
-        return res.status(500).json({
-            status: "Error",
+        return opportunityError(res, {
             message: error.message || "Failed to cancel opportunity",
+            details: { reqId, opportunityNo: bodyOpportunityNo, step: "UNEXPECTED" },
         });
     }
 };
