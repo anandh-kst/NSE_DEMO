@@ -27,6 +27,10 @@ const {
     SALES_METHOD_EXPANSION,
     SALES_METHOD_PROSPECT,
     isValidProduct,
+    pickCreateOpportunityResponse,
+    statusHistoryEntry,
+    sanitizePoDocPayload,
+    buildOpportunityAuditUpdate,
 } = require("../services/opportunityHelpers");
 
 const oppConfig = getOppConfig();
@@ -480,21 +484,28 @@ exports.createOpportunity = async (req, res) => {
         try {
             await db.collection("opportunityDetails").updateOne(
                 { reqId: parseInt(quote.reqId) },
-                {
-                    $set: {
+                buildOpportunityAuditUpdate(
+                    {
                         ebsAccountNo: quote.ebsAccountNo || quote.ebsaccountNo,
                         opportunityId: erpResponse.data.OptyId,
                         opportunityNo: erpResponse.data.OptyNumber,
                         statusCode: erpResponse.data.StatusCode,
                         createdDate: moment().format("YYYY-MM-DDTHH:mm:ss.SSSZ"),
-                        updatedDate: moment().format("YYYY-MM-DDTHH:mm:ss.SSSZ"),
                         product: product,
                         opportunityStatus: "Qualified Lead",
                         createOpportunityPayload: opportunityPayload,
-                        createOpportunityResponse: erpResponse.data,
+                        createOpportunityResponse: pickCreateOpportunityResponse(erpResponse.data),
                         updateOpportunityPricePayload: childRevenueItems,
+                    },
+                    {
+                        historyEntry: statusHistoryEntry({
+                            action: "createOpportunity",
+                            payload: opportunityPayload,
+                            opportunityStatus: "Qualified Lead",
+                            oscStatus: null,
+                        }),
                     }
-                },
+                ),
                 { upsert: true }
             );
             oppLogInfo("CREATE_MONGO_OPPORTUNITY_SAVED", {
@@ -706,9 +717,24 @@ exports.updateOpportunityPrice = async (req, res) => {
         }
 
         // Step 7 — save latest ChildRevenue payload in Mongo for next diff
+        const priceActionPayload = {
+            postedPayloads: diffChildRevenue,
+            deletedRevnIds: revnIds,
+            baselinePayload: childRevenueItems,
+        };
         await db.collection("opportunityDetails").updateOne(
             { reqId: parseInt(reqId) },
-            { $set: { updateOpportunityPricePayload: childRevenueItems } }
+            buildOpportunityAuditUpdate(
+                { updateOpportunityPricePayload: childRevenueItems },
+                {
+                    historyEntry: statusHistoryEntry({
+                        action: "updateOpportunityPrice",
+                        payload: priceActionPayload,
+                        opportunityStatus: existingDocument.opportunityStatus,
+                        oscStatus: existingDocument.opportunityOscStatus ?? null,
+                    }),
+                }
+            )
         );
 
         oppLogInfo("UPDATE_PRICE_SUCCESS", {
@@ -940,13 +966,20 @@ exports.opportunityOscProposal = async (req, res) => {
 
         await db.collection("opportunityDetails").updateOne(
             { reqId: parseInt(reqId) },
-            {
-                $set: {
+            buildOpportunityAuditUpdate(
+                {
                     ProposalSubmissionDate: proposalSubmissionDate,
                     opportunityStatus: "Proposal Generated",
-                    updatedDate: moment().format("YYYY-MM-DDTHH:mm:ss.SSSZ"),
                 },
-            }
+                {
+                    historyEntry: statusHistoryEntry({
+                        action: "opportunityOscProposal",
+                        payload: patchPayload,
+                        opportunityStatus: "Proposal Generated",
+                        oscStatus: opportunityDB.opportunityOscStatus ?? null,
+                    }),
+                }
+            )
         );
 
         await updateQuoteByProduct(product, reqId, { opportunityStatus: "Proposal Generated" });
@@ -962,7 +995,10 @@ exports.opportunityOscProposal = async (req, res) => {
 
         try {
             currentOpp = await findOpportunityByReqId(reqId);
-            await updateOscStatus(currentOpp, false);
+            await updateOscStatus(currentOpp, false, {
+                historyAction: "opportunityOscProposalOscStatus",
+                opportunityStatus: "Proposal Generated",
+            });
         } catch (error) {
             oppLogError("OSC_PROPOSAL_STATUS_UPDATE_ERROR", error, { reqId, opportunityNo });
             return opportunityError(res, {
@@ -1103,7 +1139,10 @@ exports.opportunityOscPoInHand = async (req, res) => {
 
         // Step 4 — OSC status → Order To ERP
         try {
-            await updateOscStatus(opportunityDB, true);
+            await updateOscStatus(opportunityDB, true, {
+                historyAction: "opportunityOscPoInHandOscStatus",
+                opportunityStatus: opportunityDB.opportunityStatus,
+            });
         } catch (error) {
             oppLogError("OSC_PO_IN_HAND_STATUS_ERROR", error, { reqId, opportunityNo });
             return opportunityError(res, {
@@ -1113,8 +1152,24 @@ exports.opportunityOscPoInHand = async (req, res) => {
         }
 
         // Step 5 — upload PO document to Oracle (required)
+        let poDocUploadPayload;
         try {
-            await postPoDoc(opportunityNo, fileName, url);
+            const poDocResult = await postPoDoc(opportunityNo, fileName, url);
+            poDocUploadPayload = sanitizePoDocPayload(poDocResult.payload);
+            await db.collection("opportunityDetails").updateOne(
+                { reqId: parseInt(reqId) },
+                buildOpportunityAuditUpdate(
+                    {},
+                    {
+                        historyEntry: statusHistoryEntry({
+                            action: "poDocUpload",
+                            payload: poDocUploadPayload,
+                            opportunityStatus: opportunityDB.opportunityStatus,
+                            oscStatus: "Order To ERP",
+                        }),
+                    }
+                )
+            );
             oppLogInfo("OSC_PO_IN_HAND_DOC_UPLOAD_SUCCESS", { reqId, opportunityNo, fileName, url });
         } catch (error) {
             oppLogError("OSC_PO_IN_HAND_DOC_UPLOAD_ERROR", error, { reqId, opportunityNo, fileName, url });
@@ -1162,16 +1217,23 @@ exports.opportunityOscPoInHand = async (req, res) => {
         // Step 7 — save PO details in Mongo (opportunity + quote)
         await db.collection("opportunityDetails").updateOne(
             { reqId: parseInt(reqId) },
-            {
-                $set: {
+            buildOpportunityAuditUpdate(
+                {
                     poRefNo,
                     poDate: savedPoDate,
                     totalARC: savedPoValue,
                     opportunityStatus: "PO in Hand",
                     opportunityOscStatus: "Order To ERP",
-                    updatedDate: moment().format("YYYY-MM-DDTHH:mm:ss.SSSZ"),
                 },
-            }
+                {
+                    historyEntry: statusHistoryEntry({
+                        action: "opportunityOscPoInHand",
+                        payload: patchPayload,
+                        opportunityStatus: "PO in Hand",
+                        oscStatus: "Order To ERP",
+                    }),
+                }
+            )
         );
         await updateQuoteByProduct(product, reqId, { opportunityStatus: "PO in Hand" });
 
@@ -1372,15 +1434,22 @@ exports.opportunityCancel = async (req, res) => {
         // Step 6 — save cancel details in Mongo (opportunity + quote)
         await db.collection("opportunityDetails").updateOne(
             { opportunityNo: String(opportunityNo) },
-            {
-                $set: {
+            buildOpportunityAuditUpdate(
+                {
                     statusCode,
                     opportunityStatus: "Cancelled",
                     cancelReason: primaryReason,
                     competitorName: competitorName || null,
-                    updatedDate: moment().format("YYYY-MM-DDTHH:mm:ss.SSSZ"),
                 },
-            }
+                {
+                    historyEntry: statusHistoryEntry({
+                        action: "opportunityCancel",
+                        payload: patchPayload,
+                        opportunityStatus: "Cancelled",
+                        oscStatus: opportunityDB.opportunityOscStatus ?? null,
+                    }),
+                }
+            )
         );
 
         await updateQuoteByProduct(product, opportunityDB.reqId, {

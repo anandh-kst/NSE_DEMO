@@ -1,7 +1,11 @@
-const moment = require("moment");
 const axios = require("axios");
 const { oppLogInfo, summarizeChildRevenue } = require("./opportunityAuditLog");
-const { getOppConfig, findOpportunityByReqId } = require("./opportunityHelpers");
+const {
+    getOppConfig,
+    findOpportunityByReqId,
+    statusHistoryEntry,
+    buildOpportunityAuditUpdate,
+} = require("./opportunityHelpers");
 
 const oppConfig = getOppConfig();
 
@@ -69,7 +73,9 @@ async function createOscInProgress(opportunityDB, cancelStatus = false) {
 
     const OrderTotal = revenueLines.reduce((sum, item) => sum + (item.UnitPrice || 0), 0);
     const QuoteTCV_c = revenueLines.reduce((sum, item) => sum + (item.TCV_c || 0), 0);
-    const quoteName = opportunityDB.createOpportunityResponse?.Name || createOpportunityPayload?.Name;
+    const quoteName = opportunityDB.createOpportunityResponse?.Name
+        || createOpportunityPayload?.Name
+        || `OSPNSE_${reqId}`;
 
     const oscPayload = {
         CurrencyCode: "INR",
@@ -107,27 +113,33 @@ async function createOscInProgress(opportunityDB, cancelStatus = false) {
 
     await db.collection("opportunityDetails").updateOne(
         { reqId: parseInt(reqId) },
-        {
-            $set: {
+        buildOpportunityAuditUpdate(
+            {
                 opportunityOscStatus: "In Progress",
-                createOscPayload: oscPayload,
-                createOscResponse: oscRes.data,
                 OrderHeaderId: oscRes.data.OrderHeaderId,
-                updatedDate: moment().format("YYYY-MM-DDTHH:mm:ss.SSSZ"),
             },
-        }
+            {
+                historyEntry: statusHistoryEntry({
+                    action: "OscInProgress",
+                    payload: oscPayload,
+                    opportunityStatus: opportunityDB.opportunityStatus,
+                    oscStatus: "In Progress",
+                }),
+            }
+        )
     );
 
     return findOpportunityByReqId(reqId);
 }
 
-async function updateOscStatus(opportunityDB, poInHand = false) {
+async function updateOscStatus(opportunityDB, poInHand = false, options = {}) {
     const { reqId, OrderHeaderId } = opportunityDB;
     if (!OrderHeaderId) {
         throw new Error("OrderHeaderId not found — run OscInProgress first");
     }
 
     const newStatus = poInHand ? "Order To ERP" : "Proposal Generated";
+    const action = poInHand ? "updateOscOrderToErp" : "updateOscProposalGenerated";
     const updateOscPayload = { Status: newStatus };
     const salesOrderUrl =
         `${process.env.OPPORTUNITY_BASE_URL}/crmRestApi/resources/11.13.18.05/salesOrders/${OrderHeaderId}`;
@@ -149,14 +161,17 @@ async function updateOscStatus(opportunityDB, poInHand = false) {
 
     await db.collection("opportunityDetails").updateOne(
         { reqId: parseInt(reqId) },
-        {
-            $set: {
-                opportunityOscStatus: newStatus,
-                updateOscPayload,
-                updateOscResponse: oscRes.data,
-                updatedDate: moment().format("YYYY-MM-DDTHH:mm:ss.SSSZ"),
-            },
-        }
+        buildOpportunityAuditUpdate(
+            { opportunityOscStatus: newStatus },
+            {
+                historyEntry: statusHistoryEntry({
+                    action: options.historyAction || action,
+                    payload: updateOscPayload,
+                    opportunityStatus: options.opportunityStatus ?? opportunityDB.opportunityStatus,
+                    oscStatus: newStatus,
+                }),
+            }
+        )
     );
 
     return oscRes.data;
@@ -179,7 +194,7 @@ async function postPoDoc(opportunityNo, fileName, poDocumentUrl) {
         fileName,
         oracleStatus: uploadRes.status,
     });
-    return uploadRes;
+    return { payload, uploadRes };
 }
 
 module.exports = { createOscInProgress, updateOscStatus, postPoDoc };

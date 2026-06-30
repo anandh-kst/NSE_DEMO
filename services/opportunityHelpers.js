@@ -1,3 +1,5 @@
+const moment = require("moment");
+
 /**
  * Shared helpers used by multiple opportunity APIs.
  * (db, NewQuote, etc. are globals from initializeModels middleware)
@@ -98,6 +100,105 @@ function accountTeamUrl(oscpartyNo) {
     return `${process.env.OPPORTUNITY_BASE_URL}/crmRestApi/resources/11.13.18.05/accounts/${oscpartyNo}/child/AccountTeam?onlyData=true&fields=ResourceId,OwnerFlag`;
 }
 
+/** Keep only defined keys from an object (for lean Mongo storage). */
+function pickFields(obj, keys) {
+    if (!obj || typeof obj !== "object") return {};
+    return keys.reduce((acc, key) => {
+        if (obj[key] !== undefined) acc[key] = obj[key];
+        return acc;
+    }, {});
+}
+
+const CREATE_OPPORTUNITY_RESPONSE_KEYS = [
+    "OptyId",
+    "OptyNumber",
+    "Name",
+    "SalesStage",
+    "SalesStageId",
+    "StatusCode",
+    "TargetPartyName",
+    "OpportunityTypeCode",
+    "PrimaryRevenueId",
+];
+
+const OSC_RESPONSE_KEYS = [
+    "OptyId",
+    "OrderHeaderId",
+    "OrderTotal",
+    "Name",
+    "CurrencyCode",
+    "Status",
+    "QuoteTCV_c",
+];
+
+function pickCreateOpportunityResponse(data) {
+    return pickFields(data, CREATE_OPPORTUNITY_RESPONSE_KEYS);
+}
+
+function pickOscResponse(data) {
+    return pickFields(data, OSC_RESPONSE_KEYS);
+}
+
+const OPPORTUNITY_PATCH_RESPONSE_KEYS = [
+    ...CREATE_OPPORTUNITY_RESPONSE_KEYS,
+    "XXSF_ProposalSubmissionDate_c",
+    "PONumber_c",
+    "PODate_c",
+    "POValue_c",
+    "ContractPeriod_c",
+    "AttachmentType_c",
+    "PrimaryReason_c",
+    "ReasonWonLostCode",
+    "CompetitorName_c",
+];
+
+function pickOpportunityPatchResponse(data) {
+    return pickFields(data, OPPORTUNITY_PATCH_RESPONSE_KEYS);
+}
+
+function nowTimestamp() {
+    return moment().format("YYYY-MM-DDTHH:mm:ss.SSSZ");
+}
+
+/** Indian timezone display: DD-MM-YY hh:mm:ss AM/PM */
+function indianTimestamp() {
+    return moment().utcOffset("+05:30").format("DD-MM-YY hh:mm:ss A");
+}
+
+/**
+ * Single append-only history entry — payload + both statuses per action.
+ * Top-level opportunityStatus / opportunityOscStatus remain the current values.
+ */
+function statusHistoryEntry({ action, payload, opportunityStatus, oscStatus }) {
+    return {
+        at: indianTimestamp(),
+        action,
+        payload: payload ?? null,
+        opportunityStatus: opportunityStatus ?? null,
+        oscStatus: oscStatus ?? null,
+    };
+}
+
+/** PO attachment payload — omit large base64 while keeping other fields. */
+function sanitizePoDocPayload(payload) {
+    if (!payload?.FileContents) return payload;
+    return {
+        ...payload,
+        FileContents: `[base64 omitted, length=${payload.FileContents.length}]`,
+    };
+}
+
+/**
+ * Build a Mongo update with $set plus optional $push to statusHistory.
+ */
+function buildOpportunityAuditUpdate(setFields, { historyEntry } = {}) {
+    const update = { $set: { ...setFields, updatedDate: nowTimestamp() } };
+    if (historyEntry) {
+        update.$push = { statusHistory: historyEntry };
+    }
+    return update;
+}
+
 module.exports = {
     VALID_PRODUCTS,
     SALES_METHOD_EXPANSION,
@@ -115,4 +216,12 @@ module.exports = {
     childRevenueListUrl,
     childRevenueDeleteUrl,
     accountTeamUrl,
+    pickCreateOpportunityResponse,
+    pickOscResponse,
+    pickOpportunityPatchResponse,
+    statusHistoryEntry,
+    sanitizePoDocPayload,
+    buildOpportunityAuditUpdate,
+    nowTimestamp,
+    indianTimestamp,
 };
